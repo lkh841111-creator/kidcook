@@ -3,7 +3,6 @@
   "short_name": "꼬마 요리사",
   "description": "톡톡 눌러 피자를 만드는 놀이",
   "lang": "ko",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

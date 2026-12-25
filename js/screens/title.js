@@ -1,11 +1,12 @@
 // 2 시작. 큰 피자를 톡 하면 시작한다. 곰을 누르면 인사한다. 8초 동안 시작하지 않으면 손이 한 번 보여 준다.
 const put = (el, r) => Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
 const DEMO_AT = 8000, TAP_MS = 1100, WAVE_MS = 2400;
+const CALM_MS = 1200, QUIET_MS = 600, CALM_MAX = 3000; // 앞 화면을 두드리던 손이 새 판을 시작하지 않게
 const TOSS = ['cheese', 'mushroom', 'paprika'];
 
-export function create(ctx) {
+export function create(ctx, config = {}) {
   const { art, clock, audio } = ctx;
-  let root, bear, start, wave, hand = null, demoOff = [], stopWave = null, taps = 0, flying = 0, left = false;
+  let root, bear, start, wave, hand = null, demoOff = [], stopWave = null, taps = 0, flying = 0, left = false, born = 0, lastTry = -Infinity;
 
   // 한 번짜리 움직임을 처음부터 다시
   const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -82,8 +83,17 @@ export function create(ctx) {
     hand = null;
   }
 
+  // 마무리에서 막 넘어왔으면 잠깐, 그리고 두드림이 멎을 때까지 시작하지 않는다
+  function settling() {
+    if (!config.calm) return false;
+    const now = clock.now(), age = now - born, gap = now - lastTry;
+    lastTry = now;
+    return age < CALM_MS || (age < CALM_MAX && gap < QUIET_MS);
+  }
+
   return {
     mount(el) {
+      born = clock.now();
       root = el;
       root.dataset.screen = 'title';
       root.innerHTML = `
@@ -97,6 +107,11 @@ export function create(ctx) {
         when: 'up',
         onTap() {
           if (left) return;
+          if (settling()) {
+            again(start.firstElementChild, 'an-squash');
+            audio.sfx('soft', { gain: 0.6 });
+            return;
+          }
           left = true;
           stopDemo();
           audio.unlock({ type: 'pointerup' });

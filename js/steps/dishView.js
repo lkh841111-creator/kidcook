@@ -76,6 +76,27 @@ export function dishInner(dish, { baked } = {}) {
   return url ? `<image href="${url}" x="-206" y="-206" width="412" height="412"/>` : renderDish(dish, { baked });
 }
 
+/** 요리 그림을 요소 안에 넣어 둔다. SVG 로 먼저 보이고, 굳힌 이미지가 다 풀리면 <img> 로 바꾼다.
+ *  넣은 뒤에는 요소를 옮기거나 보이기만 하므로 다시 풀리며 깜빡일 일이 없다. */
+export function dishPic(el, dish, { baked = false } = {}) {
+  el.innerHTML = art.wrap(renderDish(dish, { baked }), art.VB.pizza).replace('<svg ', '<svg preserveAspectRatio="none" ');
+  dishImage(dish, { baked }).job?.then(async (url) => {
+    if (!url) return;
+    const img = new Image();
+    img.decoding = 'sync'; img.alt = ''; img.draggable = false;
+    img.src = url;
+    await img.decode();
+    el.replaceChildren(img);
+  }).catch(() => { /* SVG 를 그대로 쓴다 */ });
+  return el;
+}
+/** ④ 에서 곰이 든 피자의 자리(가운데와 반지름, px). 세로 창은 머리 위, 가로 창은 배 앞 */
+export const HOLD = { up: -168, front: 146, rx: 124, ry: 72 };
+export function heldAt(bear, up) {
+  const m = bear.w / 404;
+  return { x: bear.x + 202 * m, y: bear.y + (180 + (up ? HOLD.up : HOLD.front)) * m, rx: HOLD.rx * m, ry: HOLD.ry * m };
+}
+
 // ---------- 연출 도구 ----------
 export const easeOut = (t) => 1 - (1 - t) ** 3;
 export const centerOf = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -85,7 +106,7 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function createKit(ctx, root) {
   const live = new Set();
   const calm = !!ctx.reducedMotion;
-  let paused = false, handOff = null, dots = 0;
+  let paused = false, handOff = null, pawEl = null, dots = 0;
 
   // 빈 곳을 눌러도 손끝에 작은 고리로 대답한다(진전으로 세지 않는다)
   root.addEventListener('pointerdown', (e) => {
@@ -164,36 +185,52 @@ export function createKit(ctx, root) {
     /** 손 시범: 손가락 끝이 x,y 를 톡톡. */
     hand(x, y, { ms = 2300 } = {}) {
       kit.stopHand();
-      const w = Math.max(84, Math.min(170, Math.min(ctx.W, ctx.H) * 0.3)), h = (w * 285) / 160;
+      const w = Math.max(72, Math.min(150, Math.min(ctx.W, ctx.H) * 0.24)), h = (w * 285) / 160;
+      // 소매가 화면 밖으로 잘리면 그만큼 위로(가리키는 물건을 벗어나지 않게 조금만)
+      y -= Math.min(h * 0.3, Math.max(0, y + (h * 222) / 285 - ctx.H));
+      x -= Math.min(w * 0.3, Math.max(0, x + (w * 90) / 160 - ctx.W));
       const d = kit.el('fx-hand an-tap', root, art.wrap(art.tapRings() + G(art.hand(), 0, 0, 1, -8), art.VB.handTap));
       kit.box(d, { x: x - (w * 65) / 160, y: y - (h * 60) / 285, w, h });
       const drop = ctx.clock.after(ms, () => kit.stopHand());
       handOff = () => { drop(); d.classList.add('is-off'); ctx.clock.after(180, () => d.remove()); };
     },
     stopHand() { const f = handOff; handOff = null; f?.(); },
-    /** 곰의 앞발이 들어와 x,y 를 톡 하고 나간다. onTouch 는 닿는 순간 */
-    paw(x, y, onTouch, { angle = 10, hold = 160, bob = false } = {}) {
-      const u = Math.max(0.8, Math.min(1.5, Math.min(ctx.W, ctx.H) / 400));
-      const far = Math.hypot(ctx.W, ctx.H), len = far / u;
-      const arm = `M0,10 V${len.toFixed(0)}`;
-      const d = kit.el('fx-paw', root, `<div>${art.wrap(
-        `<path d="${arm}" fill="none" stroke="${art.INK}" stroke-width="50"/><path d="${arm}" fill="none" stroke="${art.FUR.bear}" stroke-width="37"/>` + G(art.paw('bear', 1.55), 0, 0),
-        `-40 -30 80 ${len.toFixed(0)}`)}</div>`);
-      kit.box(d, { x: x - 40 * u, y: y - 30 * u, w: 80 * u, h: len * u });
-      d.style.transformOrigin = `50% ${30 * u}px`;
-      d.style.transform = `rotate(${angle}deg)`;
-      const inner = d.firstElementChild, away = Math.max(260, Math.min(far, ctx.H - y + 80));
-      const IN = 340;
-      kit.anim(inner, [{ transform: `translateY(${away}px)` }, { transform: 'translateY(26px)', offset: 0.75 }, { transform: 'none' }], { duration: IN, fade: true });
+    /** 곰이 가장자리에서 얼굴을 내밀고 팔을 뻗어 x,y 를 톡 한 뒤 돌아간다. from: left|right|bottom, onTouch 는 닿는 순간 */
+    paw(x, y, onTouch, { from = x < ctx.W / 2 ? 'left' : 'right', hold = 420, bob = false } = {}) {
+      kit.hidePaw();
+      const { W, H } = ctx, s = Math.max(0.46, Math.min(1.2, (Math.min(W, H) / 400) * 0.56));
+      const side = from === 'left' ? -1 : from === 'right' ? 1 : x < W / 2 ? -1 : 1, up = from === 'bottom';
+      // 어깨(화면 밖)와 얼굴 자리. 팔은 얼굴 아래(아래에서 올 때는 옆)로 나온다
+      const S = up ? { x: x - side * 26 * s, y: H + 40 * s } : { x: side < 0 ? -40 * s : W + 40 * s, y: y + 62 * s };
+      const far = side < 0 ? x : W - x, k = up ? s * 0.8 : s; // k: 얼굴 크기. 닿을 곳이 가까우면 앞발이 얼굴을 가리지 않게 얼굴을 올린다
+      const F = up ? { x: side < 0 ? Math.max(60 * k, x - 150 * s) : Math.min(W - 60 * k, x + 150 * s), y: H - 44 * k } : { x: side < 0 ? 56 * s : W - 56 * s, y: Math.max(178 * s, y - (far < 190 * s ? 128 : 72) * s) };
+      const len = Math.hypot(S.x - x, S.y - y) / s, turn = (Math.atan2(x - S.x, S.y - y) * 180) / Math.PI, cuff = Math.min(92, len * 0.55);
+      const line = (d, c, w, cap = 'butt') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}"/>`;
+      const arm = line(`M0,26 V${cuff + 8}`, art.INK, 66) + line(`M0,26 V${cuff + 8}`, art.FUR.bear, 51)
+        + line(`M0,${cuff + 8} V${len.toFixed(0)}`, art.INK, 86) + line(`M0,${cuff + 8} V${len.toFixed(0)}`, art.C.teal, 71)
+        + line(`M-32,${cuff} H32`, art.INK, 37, 'round') + line(`M-32,${cuff} H32`, art.WHITE, 22, 'round')
+        + `<ellipse cx="0" cy="28" rx="42" ry="36" fill="${art.FUR.bear}" stroke="${art.INK}" stroke-width="8"/>` + line('M-14,-3 V14 M14,-3 V14', art.INK, 7, 'round');
+      const d = kit.el('fx-paw'), body = kit.el('st-fill', d);
+      const face = kit.el('fx-paw-face', body, art.wrap(art.head('bear', 'happy'), art.VB.head)), limb = kit.el('fx-paw-arm', body), hand = kit.el('st-fill', limb, art.wrap(arm, `-60 -12 120 ${len.toFixed(0)}`));
+      kit.box(face, { x: F.x - 125 * k, y: F.y - 180 * k, w: 250 * k, h: 280 * k });
+      face.style.transform = `rotate(${side * -11}deg)`;
+      kit.box(limb, { x: x - 60 * s, y: y - 12 * s, w: 120 * s, h: len * s });
+      Object.assign(limb.style, { transformOrigin: `50% ${12 * s}px`, transform: `rotate(${turn.toFixed(1)}deg)` });
+      pawEl = d;
+      const out = up ? `translateY(${Math.round(H - Math.min(y, F.y - 180 * s) + 20)}px)` : `translateX(${Math.round(side * (Math.max(far, 160 * s) + 60 * s))}px)`, IN = 420;
+      kit.anim(body, [{ transform: out }, { transform: 'none' }], { duration: IN - 80, easing: 'cubic-bezier(.2,.8,.4,1)', fade: true });
+      kit.anim(hand, [{ transform: 'translateY(0)' }, { transform: `translateY(${34 * s}px)`, offset: 0.75 }, { transform: 'none' }], { duration: IN });
       ctx.clock.after(IN, () => {
         onTouch?.();
-        if (bob) kit.anim(inner, [{ transform: 'none' }, { transform: 'translateY(16px)' }, { transform: 'none' }], { duration: 560, iterations: Math.round(hold / 560), easing: 'ease-in-out' });
+        if (bob) kit.anim(hand, [{ transform: 'none' }, { transform: `translateY(${30 * s}px)` }, { transform: 'none' }], { duration: 560, iterations: Math.round(hold / 560), easing: 'ease-in-out' });
         ctx.clock.after(hold, () => {
-          kit.anim(inner, [{ transform: 'none' }, { transform: `translateY(${away}px)` }], { duration: 320, easing: 'ease-in', keep: true });
-          ctx.clock.after(320, () => d.remove());
+          kit.anim(body, [{ transform: 'none' }, { transform: out }], { duration: 340, easing: 'ease-in', keep: true });
+          ctx.clock.after(330, () => d.remove());
         });
       });
     },
+    /** 화면이 바뀌면 옛 자리의 팔은 감춘다(하던 일은 시계가 마저 한다) */
+    hidePaw() { pawEl?.remove(); pawEl = null; },
     pause(on) { paused = on; for (const a of live) { try { if (on) a.pause(); else a.play(); } catch { /* 이미 끝남 */ } } },
     clear() { for (const a of [...live]) { a.onfinish = null; a.cancel(); } live.clear(); },
   };

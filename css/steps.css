@@ -13,8 +13,9 @@
 .fx-ring{z-index:29;border-radius:50%;border:7px solid #FFFDF8;opacity:.8}
 .fx-hand{z-index:40;transition:opacity .16s ease-out;will-change:transform}
 .fx-hand.is-off{opacity:0}
-.fx-paw{z-index:39}
-.fx-paw>div{width:100%;height:100%;will-change:transform}
+.fx-paw{z-index:39;inset:0}
+.fx-paw>div{will-change:transform}
+.fx-paw-face,.fx-paw-arm{position:absolute}
 
 /* ① 준비 */
 .st-food{z-index:3}
@@ -36,16 +37,26 @@
 .st-top>div,.st-ghost>div{width:100%;height:100%}
 .st-top{transform-origin:50% 60%}
 .st-ghost{z-index:20;left:calc(var(--s)*-.5);top:calc(var(--s)*-.5);width:var(--s);height:var(--s);will-change:transform;filter:drop-shadow(0 10px 5px rgba(58,37,64,.22))}
+.st-topping>:is([data-hit^="tray-"],[data-hit="bell"])::after{content:"";position:absolute;inset:-4px} /* 쟁반 사이 틈도 가까운 쟁반이 받는다 */
 .hit.is-out .a-item{opacity:.28}
 
 /* ④ 굽기 */
 .st-shade{border-radius:50%;background:#A5C5D1}
+.st-pie{position:absolute;opacity:0;pointer-events:none}
+.st-pie.is-on{opacity:1}
+.st-pie img{display:block;width:100%;height:100%}
+.st-pie.in-oven{left:13.95%;top:51.99%;width:72.1%;height:34.76%}
+/* 손에 든 자리는 dishView 의 HOLD 와 같다(곰 그림 404 기준) */
+.st-pie.in-hand{left:18.39%;width:63.23%;height:36.71%;top:calc((326 - 74.16)/404*100%)}
+.is-up>.st-pie.in-hand{top:calc((12 - 74.16)/404*100%)}
+.is-holding :is(.a-armL,.a-armR){display:none}
 .st-fly{z-index:12;left:-206px;top:-206px;width:412px;height:412px;will-change:transform}
 .st-steam{opacity:0;transition:opacity .3s}
 .st-steam[data-at=bear]{z-index:5}
+.st-bake:has(.is-holding:not(.is-up)) .st-steam[data-x="0"]{visibility:hidden}
 .is-ready .st-steam:not([data-at]),.is-served .st-steam[data-at=bear]{opacity:1;animation:st-steam 1.9s ease-in-out infinite}
 .st-steam+.st-steam{animation-delay:-.8s!important}
-.is-served .st-steam:not([data-at]){animation:none;opacity:0}
+.st-bake[data-state=out] .st-steam:not([data-at]){animation:none;opacity:0}
 .is-served .st-steam[data-at=bear]{animation-iteration-count:1;animation-fill-mode:forwards;animation-delay:0s!important}
 .st-browning{animation:st-brown 5s ease-in-out .4s both}
 .st-bubbles{opacity:0;transition:opacity .4s}
@@ -59,13 +70,14 @@
 
 /* ⑤ 먹이기 */
 .st-friend{z-index:2;border-radius:24px;transition:transform .22s cubic-bezier(.3,1.5,.6,1)}
-.st-friend[data-seat="0"]{transform-origin:0 0}
-.st-friend[data-seat="1"]{transform-origin:100% 0}
-.st-friend[data-seat="2"]{transform-origin:0 100%}
-.st-friend[data-seat="3"]{transform-origin:100% 100%}
-.st-friend.is-near{transform:scale(1.06)}
-.st-friend.is-big{transform:scale(1.15);z-index:4}
-.st-friend .an-chew:not(.is-cheesy) .a-string{display:none}
+/* 윗줄은 위로, 아랫줄은 아래로 커져 서로의 얼굴과 모자를 가리지 않는다 */
+.st-friend:is([data-seat="0"],[data-seat="1"]){transform-origin:50% 100%}
+.st-friend:is([data-seat="2"],[data-seat="3"]){transform-origin:50% 0}
+.st-friend:is(.is-near,.is-big){transform:scale(1.12)}
+.st-friend .a-mouth{transition:transform .16s ease-out}
+.st-friend.is-near .a-mouth{transform:scale(1.3,1.5)} /* 조각이 오면 입을 크게 벌린다 */
+.st-friend .a-held{display:none} /* 든 조각은 .st-held 가 입마다 따로 그린다 */
+.st-friend .an-chew .a-mouth{transition:none}
 .st-friend .is-puffy .a-cheeks{animation-name:st-puff}
 .st-friend .is-crispy .a-head,.st-friend .is-crispy .a-mouth{animation-duration:.27s}
 @keyframes st-puff{0%,100%{transform:none}50%{transform:scale(1.1,1.4)}}

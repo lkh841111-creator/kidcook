@@ -16,7 +16,7 @@
       "id": "sauce", "type": "spread", "sfx": "swish",
       "voice": { "intro": "v04", "hint": "v04" },
       "color": "#D9482B", "bakedColor": "#C23F25",
-      "completeAt": 0.7, "tapBrush": 0.45, "minGain": 0.09
+      "completeAt": 0.85, "tapBrush": 0.34, "minGain": 0.107
     },
     {
       "id": "topping", "type": "place", "sfx": "pop",

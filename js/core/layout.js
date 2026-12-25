@@ -27,6 +27,8 @@ export function smallMode(W, H) {
 
 export function layout(W, H) {
   const P = H > W;
+  // 아이패드처럼 양쪽이 모두 넓은 창에서는 그림을 더 키운다(첫 시험 뒤 기획 8.1 의 상한을 올린 부분)
+  const big = min(W, H) >= 700, cap = (a, b) => (big ? b : a);
   const aw = W - 84, ah = H - 84;
 
   const pair = (capA, capB, first, ka, kb) => {
@@ -48,8 +50,8 @@ export function layout(W, H) {
     return [R(x, y, s, s, ka), R(x + s + 8, y, s, s, kb)];
   };
 
-  const [bear2, start] = pair(P ? 360 : 440, 440, 'bear', 'child', 'child');
-  const [oven, bear6] = pair(P ? 480 : 320, 320, 'oven', 'art', 'child');
+  const [bear2, start] = pair(P ? cap(360, 500) : cap(440, 560), cap(440, 600), 'bear', 'child', 'child');
+  const [oven, bear6] = pair(P ? cap(480, 640) : cap(320, 540), cap(320, P ? 500 : 540), 'oven', 'art', 'child');
 
   let prep;
   if (P) prep = { board: R(16, 68, W - 32, H - 220, 'child'), bowl: R(16, H - 144, W - 32, 128, 'art') };
@@ -58,30 +60,34 @@ export function layout(W, H) {
     prep = { board: R(68, 16, W - 16 - q - 8 - 68, H - 32, 'child'), bowl: R(W - 16 - q, half(H - q), q, q, 'art') };
   }
 
-  const d = P ? min(560, W - 32, ah) : min(560, aw, H - 32);
+  const d = P ? min(cap(560, 720), W - 32, ah) : min(cap(560, 720), aw, H - 32);
   const sauce = {};
   if (P) sauce.dough = R(half(W - d), 68 + half(ah - d), d, d, 'child');
   else {
     const x = 68 + half(aw - d);
     sauce.dough = R(x, half(H - d), d, d, 'child');
-    const f = min(200, x - 8 - 68);
+    const f = min(cap(200, 300), x - 8 - 68);
     if (f >= 128) sauce.bearface = R(68, half(H - f), f, f, 'art');
   }
 
   let p, c, tx, ty, px, py;
   if (P) {
-    p = even(min(560, W - 136));
-    c = min(200, half(W - 40), half(H - 32 - 8 - p - 8));
+    p = even(min(cap(560, 700), W - 136));
+    c = min(cap(200, 250), half(W - 40), half(H - 32 - 8 - p - 8));
     if (c < 128) { c = 128; p = even(min(p, H - 40 - 2 * c - 8)); }
     const t = 2 * c + 8;
     ty = H - 16 - t; tx = half(W - t);
     px = half(W - p); py = 16 + half(ty - 8 - 16 - p);
+    if (big) { // 피자와 쟁반을 가까이 두고 함께 가운데로
+      const g = min(40, ty - py - p), top = max(16, half(H - p - g - t));
+      py = top; ty = top + p + g;
+    }
   } else {
-    c = min(200, half(H - 40), half(W - 92 - 200 - 8));
+    c = min(cap(200, 250), half(H - 40), half(W - 92 - 200 - 8));
     const t = 2 * c + 8;
     tx = W - 16 - t; ty = half(H - t);
     const pw = tx - 8 - 68;
-    p = even(min(560, pw, H - 32));
+    p = even(min(cap(560, 700), pw, H - 32));
     px = 68 + half(pw - p); py = half(H - p);
   }
   const tray = grid(tx, ty, c, 'child');

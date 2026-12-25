@@ -1,12 +1,14 @@
 // 오프라인 저장(부록 10장). VERSION 줄은 tools/build.mjs 가 바꾼다. 손으로 고치지 않는다.
-const VERSION = 'v4-2180bc92';
+const VERSION = 'v5-9d07bcf4';
 importScripts('./sw-manifest.js'); // self.KIDCOOK = { version, files: { 경로: 내용 해시 } }
 
 const SCOPE = new URL(self.registration.scope);
 // 같은 계정의 다른 게임과 저장 공간을 함께 쓴다. 자기 경로와 완전히 같은 이름만 만들고 지운다.
 const PREFIX = `kidcook:${SCOPE.pathname}:`;
 const CACHE = PREFIX + VERSION;
-const { files } = self.KIDCOOK;
+const { files, version: LISTED } = self.KIDCOOK;
+// 배포 직후 sw.js 와 목록이 다른 버전으로 섞여 오면 설치하지 않는다(쓰던 저장분을 지킨다)
+if (LISTED !== VERSION) throw new Error('버전 섞임');
 const urlOf = (path) => new URL(path, SCOPE).href;
 const INDEX = urlOf('index.html');
 const known = new Map(Object.entries(files).map(([p, h]) => [urlOf(p), h]));

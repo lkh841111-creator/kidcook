@@ -1,7 +1,7 @@
 // 배경과 가구. 상자 기준(왼쪽 위 0,0)
 import {INK,WHITE,C,P,El,R,G,A,uid} from './base.js';
 import {head,hat,paw} from './characters.js';
-import {silhouette,motif} from './food.js';
+import {silhouette,motif,prep} from './food.js';
 const T=C.tint,LT=C.light,f0=v=>Math.round(v);
 
 export function windowPic(x,y,s=1,{sky='#EAF6F6',night=false}={}){
@@ -61,12 +61,17 @@ export function board(w,h){
   const y=k=>f0(h*k),m=k=>f0(w*k);
   return R(4,12,w-8,h-14,40,'#A9682F')+R(4,4,w-8,h-18,40,C.wood,INK,5)+P(`M30,${y(.24)} Q${m(.4)},${y(.2)} ${w-30},${y(.26)} M30,${y(.5)} Q${m(.5)},${y(.55)} ${w-30},${y(.49)} M30,${y(.76)} Q${m(.6)},${y(.72)} ${w-30},${y(.78)}`,'none','#D69351',5)+R(w/2-38,20,76,20,10,'#A9682F',INK,5);
 }
-/** 재료 그릇. filled: 담긴 재료 id 배열(또는 [참,거짓,거짓]) */
-export function bowl(w,h,filled=[]){
-  const ids=['tomato','mushroom','paprika'],tri=h>w*.7,on=(k,i)=>filled.includes(k)||filled[i]===true;
-  const gap=Math.min(w*.246,150),s=tri?.5*Math.min(w,h)/160:Math.min(.72*h/128,gap/118);
+/** 그릇 안 세 자리: pos [x,y,기울기], s 빈 자리표 크기, k 썬 조각 모음(prep 3) 크기 */
+export function bowlPiles(w,h){
+  const tri=h>w*.7,gap=Math.min(w*.246,150),s=tri?.5*Math.min(w,h)/160:Math.min(.72*h/128,gap/118);
   const pos=tri?[[w/2,h*.29,-4],[w*.31,h*.6,-8],[w*.69,h*.6,8]]:[[w/2-gap,h/2-7,-9],[w/2,h/2-2,3],[w/2+gap,h/2-7,8]];
-  return R(4,16,w-8,h-20,(h-20)/2,C.prop,null,5,'fill-opacity=".55"')+R(4,6,w-8,h-22,(h-22)/2,WHITE,'#8FAFBF',3)+R(17,17,w-34,h-46,(h-46)/2,'#E3ECF1')+ids.map((k,i)=>G(silhouette(k,on(k,i)),pos[i][0],pos[i][1],s,pos[i][2])).join('');
+  return {pos,s,k:s*.42};
+}
+/** 재료 그릇. filled: 담긴 재료 id 배열(또는 [참,거짓,거짓]). 담긴 것은 아이가 썬 조각 모음으로 보인다 */
+export function bowl(w,h,filled=[]){
+  const ids=['tomato','mushroom','paprika'],on=(k,i)=>filled.includes(k)||filled[i]===true,{pos,s,k:ks}=bowlPiles(w,h);
+  const cut=k=>prep(k,3).replaceAll('#C68243','#C3D2DB'); // 도마 위 그림자를 그릇 위 그림자로
+  return R(4,16,w-8,h-20,(h-20)/2,C.prop,null,5,'fill-opacity=".55"')+R(4,6,w-8,h-22,(h-22)/2,WHITE,'#8FAFBF',3)+R(17,17,w-34,h-46,(h-46)/2,'#E3ECF1')+ids.map((k,i)=>G(on(k,i)?cut(k):silhouette(k),pos[i][0],pos[i][1],on(k,i)?ks:s,pos[i][2])).join('');
 }
 /** 식탁. top: 상판 두께 */
 export function table(w,h,{top=Math.min(40,h),color='#BCD5DF'}={}){

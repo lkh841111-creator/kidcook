@@ -118,17 +118,19 @@ export function createFlow({
     };
     sizeCtx(scr, name === 'small' ? view.size : usable());
     if (stepCfg) {
+      const say = () => {
+        // 다음으로 넘어갈 수 있는 상태면 "다음" 문장을 쓴다(③ v06)
+        const ready = stepCfg.next && call(scr, 'progress') >= stepCfg.next.enableAt;
+        audio.voice((ready && stepCfg.voice?.next) || stepCfg.voice?.hint);
+      };
       scr.hint = ctx.hint = createHint({
         now: myClock.now, firstRound: ctx.firstRound,
         intro: stepCfg.hintManual ? null : () => audio.voice(stepCfg.voice?.intro),
         demo: () => call(scr, 'demo'),
-        hintVoice: () => {
-          // 다음으로 넘어갈 수 있는 상태면 "다음" 문장을 쓴다(③ v06)
-          const ready = stepCfg.next && call(scr, 'progress') >= stepCfg.next.enableAt;
-          audio.voice((ready && stepCfg.voice?.next) || stepCfg.voice?.hint);
-        },
-        assist: (n) => { session.assist(); call(scr, 'assist', n); },
+        hintVoice: say,
+        assist: (n) => { session.assist(); if (n === 1) say(); call(scr, 'assist', n); },
         onTouch: () => call(scr, 'stopDemo'),
+        busy: () => input.dragging,
       });
     }
     try {
@@ -211,7 +213,7 @@ export function createFlow({
         step = -1; dish = null; touchedTitle = false;
         rounds.refresh();
         return show({
-          name: 'title', key: 'title', load: screen('title'),
+          name: 'title', key: 'title', load: screen('title'), config: { calm: from === 'FINISH' || event === 'more' },
           onDone: () => { rounds.refresh(); recipe = recipes[0]; send('done'); },
           shown: () => { if (state === 'TITLE') onTitle(); },
         });
@@ -371,6 +373,7 @@ export function createFlow({
 
   // 1초마다: 60초 무접촉, 쉬는 시간 끝
   function second() {
+    if (input.dragging) lastTouch = clock.now(); // 오래 끌고 있는 것은 자리 비움이 아니다
     if (state === 'STEP' && !pauses.on && !changing && clock.now() - lastTouch >= IDLE_MS) pauses.add('idle');
     if (state === 'REST' && !overlay && !small && !changing && !rounds.resting()) send('expired');
   }

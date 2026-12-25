@@ -7,8 +7,10 @@ import { LOCK, layout, smallMode, supported } from '../../js/core/layout.js';
 const cases = JSON.parse(readFileSync(new URL('./layout.fixture.json', import.meta.url)));
 const v = (r) => r && [r.x, r.y, r.w, r.h];
 
+// 양쪽이 700 이상인 창(아이패드)은 검토 뒤 그림 상한을 키웠으므로 아래 격자 시험이 규칙을 지키는지 본다
 test('파이썬 검산 코드와 같은 값', () => {
   for (const [W, H, mode, py] of cases) {
+    if (Math.min(W, H) >= 700) continue;
     const L = layout(W, H);
     const js = {
       1: { content: L.guide.content, ok: L.guide.ok }, 2: L.title, 3: L.prep, 4: L.sauce, 6: L.bake,

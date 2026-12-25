@@ -38,7 +38,7 @@
   var b = document.getElementById('boot-fail');
   function show() { if (!window.__kidcookBooted) b.removeAttribute('hidden'); }
   b.addEventListener('click', function () { location.reload(); });
-  window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') show(); }, true);
+  window.addEventListener('error', function (e) { if (e.target === window || (e.target && e.target.tagName === 'SCRIPT')) show(); }, true);
   setTimeout(show, 20000);
 })();
 </script>

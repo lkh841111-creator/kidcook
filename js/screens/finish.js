@@ -7,7 +7,7 @@ const box = (x, y, w, h, U, V) => `left:${(x / U * 100).toFixed(3)}%;top:${(y / 
 /** 그림 묶음의 배율과 자리. 순수 계산 */
 export function finishPlan(r, W, H) {
   const tall = H > W, U = tall ? 390 : 570, V = tall ? 478 : 326;
-  const k = Math.min((tall ? W : r.w) / U, r.h / V, 1.9);
+  const k = Math.min((tall ? W : r.w) / U, r.h / V, 2.4);
   const x = tall ? (W - U * k) / 2 : r.x + (r.w - U * k) / 2, y = r.y + (r.h - V * k) * (tall ? 0.62 : 0.6);
   const bear = tall ? { x: 81, y: 249, s: 228 } : { x: 335, y: 38, s: 286 };
   return { tall, U, V, k, x, y, bear, floor: y + (tall ? 300 : 262) * k };
@@ -15,7 +15,7 @@ export function finishPlan(r, W, H) {
 
 export function create(ctx) {
   const { art, clock, audio } = ctx;
-  let root, group, act = 0; // 0 인사, 1 하품, 2 졸림
+  let root, group, pats = 0, act = 0; // 0 인사, 1 하품, 2 졸림
 
   const EX = { rabbit: ['happy', 'happy', 'sleep'], cat: ['happy', 'yawn', 'yawn'], dog: ['happy', 'happy', 'sleep'] };
   const face = (kind) => art.wrap(art.bust(kind, EX[kind][act]), art.VB.bust);
@@ -45,12 +45,27 @@ export function create(ctx) {
     show();
   }
 
+  // 만지면 가까운 친구가 폭신하게 눌린다. 진행 시간은 바뀌지 않는다.
+  function pat(p) {
+    let best = null, near = Infinity;
+    const o = root.getBoundingClientRect();
+    for (const el of group.querySelectorAll('.fn-friend, .fn-bear')) {
+      const b = el.getBoundingClientRect(), d = Math.hypot(b.x - o.x + b.width / 2 - p.x, b.y - o.y + b.height / 2 - p.y);
+      if (d < near) { near = d; best = el; }
+    }
+    const art = best?.firstElementChild;
+    if (!art) return;
+    art.classList.remove('an-squash'); void art.getBoundingClientRect(); art.classList.add('an-squash');
+    audio.sfx('soft', { gain: 0.5, pitch: 0.9 + (pats++ % 4) * 0.1 });
+  }
+
   return {
     mount(el) {
       root = el;
       root.dataset.screen = 'finish';
       root.innerHTML = '<div class="fn-group" role="img" aria-label="잘 먹었습니다 인사하고 하품하는 곰과 친구들"></div>';
       group = root.firstElementChild;
+      ctx.input.tapTarget(root, { onTap: pat });
       draw();
       audio.sfx('tada', { gain: 0.7 });
       clock.after(650, () => audio.voice('v12'));

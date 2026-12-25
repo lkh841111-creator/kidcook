@@ -7,6 +7,7 @@ import { bellState, clampSpot, freeSpot } from '../../js/steps/place.js';
 import { bubbleSpots } from '../../js/steps/cook.js';
 import { pickFriend, pickSlice, toppingsIn } from '../../js/steps/serve.js';
 import { dishItems, renderDish, setLayer, sortItems } from '../../js/steps/dishView.js';
+import { bowl, prep } from '../../js/art/index.js';
 import { layout } from '../../js/core/layout.js';
 import { newDish } from '../../js/core/recipe.js';
 
@@ -31,6 +32,12 @@ test('① 톡 수가 다른 재료도 마지막에 다 갈라진다', () => {
     assert.ok(r.over && r.cut === 3);
   }
 });
+test('① 그릇에 담긴 재료는 썬 조각 모음(prep 3)으로 보이고 자리표는 사라진다', () => {
+  const empty = bowl(370, 128, []), one = bowl(370, 128, ['tomato']);
+  assert.ok(!empty.includes('a-part'));
+  assert.equal(one.split('a-part').length, prep('tomato', 3).split('a-part').length);
+  assert.ok(!one.includes('a-fill'));
+});
 test('① 그릇 자리는 그릇 안', () => {
   for (const [w, h] of [[402, 700], [750, 340], [1024, 1290], [320, 451]]) {
     const b = layout(w, h).prep.bowl;
@@ -38,8 +45,9 @@ test('① 그릇 자리는 그릇 안', () => {
   }
 });
 
-test('② 어디든 같은 곳만 8번 톡 해도 70%를 넘고, 매번 9% 이상 늘어난다', () => {
+test('② 어디든 같은 곳만 눌러도 6~8번 톡에 85%를 넘고, 매번 정한 만큼 늘어난다', () => {
   const { tapBrush, minGain, completeAt } = cfg('spread');
+  assert.ok(completeAt >= 0.85 && createCoverage().tap(0, 0, tapBrush * 200, minGain).gain < 0.2, '한 번에 너무 많이 덮임');
   for (const [x, y] of [[0, 0], [150, 0], [-190, 40], [0, -200], [110, 110], [400, -400]]) {
     const c = createCoverage();
     let n = 0;
@@ -50,7 +58,7 @@ test('② 어디든 같은 곳만 8번 톡 해도 70%를 넘고, 매번 9% 이�
       assert.ok(r.flows.every((f) => Math.hypot(f.x, f.y) < 170));
     }
     assert.ok(n <= 8, `${x},${y}: ${n}`);
-    assert.ok(n >= 3, `너무 빨리 끝남 ${n}`);
+    assert.ok(n >= 6, `너무 빨리 끝남 ${n}`);
   }
 });
 test('② 이미 덮은 곳은 다시 세지 않고, 문지르면 줄로 덮인다', () => {

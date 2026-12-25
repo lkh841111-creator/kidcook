@@ -3,7 +3,7 @@ const put = (el, r) => Object.assign(el.style, { left: r.x + 'px', top: r.y + 'p
 
 export const LIMITS = [[1, '1판'], [3, '3판'], [0, '제한 없음']];
 /** 고른 판 수를 풀어 쓴 문장(안내 화면) */
-export const limitText = (n) => (n ? `<b>${n}판</b>을 하면 친구들이 잠들어요.` : '쉬는 시간 없이 계속할 수 있어요.');
+export const limitText = (n) => (n ? `<b>${n}판</b>을 하면 30분 쉬어요. 자물쇠를 누르면 더 할 수 있어요.` : '쉬는 시간 없이 계속할 수 있어요.');
 
 /** 쉬는 시간까지 판 수 고르기. 부모 메뉴도 같은 것을 쓴다. */
 export function limitPicker(ctx, onChange) {

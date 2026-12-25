@@ -47,24 +47,27 @@ export function createUpdate({ win = window, canApply = () => false, version = '
     w.postMessage({ type: 'SKIP_WAITING' });
     return true;
   }
+  async function register() {
+    if (!info.supported) return;
+    try {
+      reg = await sw.register('./sw.js', { scope: './', updateViaCache: 'none' });
+      lastCheck = Date.now();
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      if (reg.installing) watch(reg.installing);
+      await refresh();
+      tryApply();
+    } catch (e) { console.warn('오프라인 준비 실패', e); }
+  }
   return {
-    async start() {
-      if (!info.supported) return;
-      try {
-        reg = await sw.register('./sw.js', { scope: './', updateViaCache: 'none' });
-        lastCheck = Date.now();
-        reg.addEventListener('updatefound', () => watch(reg.installing));
-        if (reg.installing) watch(reg.installing);
-        await refresh();
-        tryApply();
-      } catch (e) { console.warn('오프라인 준비 실패', e); }
-    },
+    start: register,
     // 앱이 다시 보일 때와 시작 화면에 들어올 때
     check({ force = false } = {}) {
-      if (!reg) return;
+      if (!info.supported) return;
       if (tryApply()) return;
       if (!force && Date.now() - lastCheck < minGap) return;
       lastCheck = Date.now();
+      // 첫 설치가 실패했으면 처음부터 다시
+      if (!reg || !(reg.installing || reg.waiting || reg.active)) { register(); return; }
       reg.update().catch(() => {}); // 인터넷이 없으면 다음에
     },
     // 부모 메뉴용: { supported, offlineReady, waiting, version }

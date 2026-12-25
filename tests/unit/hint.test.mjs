@@ -40,3 +40,13 @@ test('pause 동안 멈추고, 겹쳐 불러도 된다', () => {
 test('start 전과 stop 뒤에는 아무것도 하지 않는다', () => {
   const { h, log, run } = make(); run(60); assert.equal(log.length, 0); h.start(); h.stop(); run(120); assert.equal(log.length, 1);
 });
+
+test('시작 전에 이미 만졌으면 첫 시범을, 진전이 있으면 안내 말도 생략한다', () => {
+  { const { h, log } = make({ firstRound: true }); h.touch(); h.start(); assert.equal(log.length, 1); }
+  { const { h, log } = make({ firstRound: true }); h.progress(); h.touch(); h.start(); assert.equal(log.length, 0); }
+});
+test('끌고 있는 동안에는 8초 시범을 미룬다', () => {
+  let busy = true;
+  const { h, log, run } = make({ busy: () => busy }); h.start(); run(10); assert.equal(log.length, 1);
+  busy = false; run(10.5); assert.ok(log.length > 1);
+});

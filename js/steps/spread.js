@@ -4,7 +4,8 @@ import { createKit, easeOut, setLayer } from './dishView.js';
 
 const R_SAUCE = 163;          // 소스 반지름(도우 반지름 200)
 const VIEW = 172;             // canvas 가 맡는 반쪽 폭
-const RUB_R = 46;             // 문지르는 굵기의 반
+const RUB_R = 36;             // 문지르는 굵기의 반
+const RUB_GAIN = 0.07;        // 1초를 문질러도 이만큼 못 덮으면 빈 곳으로 흐른다
 const FLOW_R = 50;            // 빈 곳으로 흘러가는 자국
 const EDGE = 5;               // 진한 테두리 두께
 const REST_MS = 1500, PLAY_MAX = 15000;
@@ -144,7 +145,7 @@ export function create(ctx, config) {
     const t = clock.now();
     if (!bear || (!strong && t - lastBear < 420)) return;
     lastBear = t;
-    kit.hop(bear.firstElementChild, strong ? 0.8 : 0.45);
+    kit.hop(bear.firstElementChild, strong ? 0.6 : 0.4);
   }
 
   // ---------- 동작 ----------
@@ -179,9 +180,9 @@ export function create(ctx, config) {
     stroke(a, u, RUB_R);
     let g = cov.line(a, u, RUB_R);
     rub.gain += g;
-    if (rub.gain >= config.minGain) { rub.gain = 0; rub.since = t; } else if (t - rub.since >= 1000) {
+    if (rub.gain >= RUB_GAIN) { rub.gain = 0; rub.since = t; } else if (t - rub.since >= 1000) {
       // 1초를 문질러도 덜 덮였으면 빈 곳으로 흘러간다
-      const f = cov.flow(u.x, u.y, config.minGain - rub.gain);
+      const f = cov.flow(u.x, u.y, RUB_GAIN - rub.gain);
       f.stamps.forEach((s, i) => job({ ...s, from: u, wait: i * 60 }));
       g += f.gain; rub.gain = 0; rub.since = t;
     }
@@ -247,7 +248,8 @@ export function create(ctx, config) {
       kit.box(bear, { x: f.x + (f.w - w) / 2, y: Math.max(16, f.y + f.h / 2 - h * 0.48), w, h });
     }
     if (kind === 'bust') { // 도우 뒤에서 내다본다. 발이 도우 윗선에 걸린다
-      const s = Math.min((d.y - 6) / 281, (d.w * 0.95) / 330), r = { x: d.x + d.w / 2 - 130 * s, y: d.y + d.h * 0.03 - 101 * s - 185 * s, w: 260 * s, h: 365 * s };
+      // 335: 폴짝 뛸 때 모자 끝까지의 높이(화면 위로 잘리지 않게)
+      const s = Math.min((d.y + d.h * 0.03 - 2) / 335, (d.w * 0.95) / 330), r = { x: d.x + d.w / 2 - 130 * s, y: d.y + d.h * 0.03 - 101 * s - 185 * s, w: 260 * s, h: 365 * s };
       kit.box(bear, r); kit.box(root.querySelector('.st-paws'), r);
     }
   }

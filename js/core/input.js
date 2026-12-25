@@ -160,6 +160,8 @@ export function guardGestures(doc = document) {
   const opt = { passive: false, capture: true };
   for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'dragstart', 'selectstart']) doc.addEventListener(t, stop, opt);
   doc.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !e.target.closest?.('.scroll')) stop(e); }, opt);
+  // 톡 한 뒤 바로 누르고 있을 때의 돋보기와 화면 가장자리 뒤로 가기를 막는다. 톡은 포인터 이벤트로 받으므로 잃지 않는다
+  doc.addEventListener('touchstart', (e) => { const t = e.target; if (t.closest?.('#app') && !t.closest('.scroll')) stop(e); }, opt);
   // 데스크톱 확인용: 트랙패드 확대
   doc.addEventListener('wheel', (e) => { if (e.ctrlKey) stop(e); }, opt);
 }

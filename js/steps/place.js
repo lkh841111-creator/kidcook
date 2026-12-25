@@ -42,12 +42,13 @@ export function create(ctx, config) {
   const { art, audio, clock, input } = ctx;
   const { next, max } = config;
   const items = [], els = [];
-  let kit, root, pizza, base, tops, bell, bellArt, trays = [], ghost = null, state = '', lastPut = -1e9, saidNext = false, pointed = false, over = false, turn = 0;
+  let kit, root, pizza, base, tops, bell, bellArt, trays = [], ghost = null, state = '', lastPut = -1e9, saidNext = false, last = config.items[0], pointed = false, over = false, turn = 0;
 
   const cell = (i) => ctx.rects.tray[i];
   const bellCell = () => cell(3);
   const toRatio = (p) => { const r = ctx.rects.pizza; return { x: (((p.x - r.x) / r.w) * 412 - 206) / 200, y: (((p.y - r.y) / r.h) * 412 - 206) / 200 }; };
   const toStage = (t) => { const r = ctx.rects.pizza; return { x: r.x + ((t.x * 200 + 206) / 412) * r.w, y: r.y + ((t.y * 200 + 206) / 412) * r.h }; };
+  const name = (id) => NAMES[id] ?? id;
   const trayScale = () => (cell(0).w * 1.14 * 412) / (175 * TOP_SIZE * ctx.rects.pizza.w); // 쟁반 그림 크기 ÷ 피자 위 크기
 
   function sync() {
@@ -89,6 +90,7 @@ export function create(ctx, config) {
       kit.burst(p.x, p.y, COLORS[id] ?? ['#fff'], { n: 6, r: ctx.rects.pizza.w * 0.12, size: 9 });
     });
     sync();
+    if (n >= max) use(last);
     if (by === 'child') ctx.hint.progress();
     if (n >= next.glowAt && !saidNext) { saidNext = true; clock.after(ms + 150, () => { if (!over) audio.voice(config.voice?.next); }); }
     return true;
@@ -99,11 +101,16 @@ export function create(ctx, config) {
     kit.once(trays[i].firstElementChild, 'an-shake');
     kit.hop(bell, 0.8);
   }
-  function tapTray(i) {
-    if (over) return;
-    if (!put(config.items[i], freeSpot(items), centerOf(cell(i)), trayScale())) { enough(i); return; }
+  // 피자의 빈 곳을 톡 하면 올라갈 토핑. 보조기술이 읽는 이름도 함께 바꾼다
+  function use(id) { last = id; pizza.setAttribute('aria-label', items.length >= max ? '토핑이 가득한 피자' : `피자에 ${name(id)} 올리기`); }
+  /** 쟁반 i 의 토핑이 at 으로 날아간다 */
+  function fromTray(i, at) {
+    if (!put(config.items[i], at, centerOf(cell(i)), trayScale())) return false;
+    use(config.items[i]);
     kit.anim(trays[i].querySelector('.a-item'), [{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'none' }], { duration: 320, delay: 60, fill: 'backwards' });
+    return true;
   }
+  function tapTray(i) { if (!over && !fromTray(i, freeSpot(items))) enough(i); }
 
   // ---------- 끌기 ----------
   function drag(i) {
@@ -129,6 +136,7 @@ export function create(ctx, config) {
       onEnd(p) {
         if (!end()) return;
         const from = { x: p.x, y: p.y - LIFT }, q = toRatio(from);
+        use(id);
         put(id, clampSpot(q.x, q.y), from, 1.3, { ms: dist(from, toStage(clampSpot(q.x, q.y))) > 30 ? 260 : 130 });
       },
       onCancel(p) { // 제자리로
@@ -170,12 +178,14 @@ export function create(ctx, config) {
     kit.burst(c.x, c.y, ['#FFD54A', '#F4B52E', '#FFFDF8'], { n: 12, r: bellCell().w * 0.7, size: 14 });
     clock.after(1000, () => ctx.done());
   }
-  // 놓인 토핑은 누르면 통통 튀기만 한다
+  // 놓인 토핑은 누르면 통통 튀기만 하고, 빈 곳을 누르면 마지막에 쓴 토핑이 그리로 날아온다
   function poke(p) {
     const q = toRatio(p);
     let best = -1, bd = 0.26;
     items.forEach((t, i) => { const d = dist(t, q); if (d <= bd) { bd = d; best = i; } });
-    if (best >= 0) { kit.hop(els[best], 2); audio.sfx('boing', { gain: 0.6, pitch: 1.1 + (best % 5) * 0.08 }); } else { kit.squash(base); audio.sfx('soft', { gain: 0.6 }); }
+    if (best >= 0 && !p.keyboard) { kit.hop(els[best], 2); audio.sfx('boing', { gain: 0.6, pitch: 1.1 + (best % 5) * 0.08 }); return; }
+    if (!over && fromTray(config.items.indexOf(last), p.keyboard ? freeSpot(items) : clampSpot(q.x, q.y))) { kit.ring(p.x, p.y, 80); audio.sfx('tap', { gain: 0.6 }); return; }
+    kit.squash(base); audio.sfx('soft', { gain: 0.6 });
   }
 
   const background = () => {
@@ -190,13 +200,14 @@ export function create(ctx, config) {
       root.dataset.screen = config.id;
       kit = createKit(ctx, root);
       setLayer(ctx.dish, { step: config.id, kind: 'items', items }); // 올리는 대로 요리에 담긴다
-      pizza = kit.el('st-pizza');
-      pizza.dataset.hit = 'pizza';
+      pizza = kit.button('pizza', '피자');
+      pizza.classList.add('st-pizza');
+      use(last);
       base = kit.el('st-fill', pizza, `<div class="st-shadow"></div>${art.wrap(renderDish({ ...ctx.dish, layers: ctx.dish.layers.filter((l) => l.step !== config.id) }), art.VB.pizza)}`);
       tops = kit.el('st-fill', pizza);
       input.tapTarget(pizza, { onTap: poke });
       trays = config.items.map((id, i) => {
-        const b = kit.button('tray-' + id, `${NAMES[id] ?? id} 올리기`);
+        const b = kit.button('tray-' + id, `${name(id)} 올리기`);
         kit.el('st-fill st-press', b, art.wrap(art.tray(id), art.VB.tray));
         b.addEventListener('pointerdown', () => { if (!over) audio.sfx('tap', { gain: 0.6 }); }, { passive: true });
         input.dragTarget(b, drag(i));
@@ -208,17 +219,20 @@ export function create(ctx, config) {
       input.tapTarget(bell, { when: 'up', onTap: onBell });
       sync();
       this.resize();
+      // 앞 화면의 도우가 있던 자리에서 줄어들며 들어온다(다른 피자로 바뀐 느낌이 없게)
+      const a = ctx.layout?.sauce?.dough, b = ctx.rects.pizza;
+      if (a) kit.anim(pizza, [{ transform: `translate(${centerOf(a).x - centerOf(b).x}px,${centerOf(a).y - centerOf(b).y}px) scale(${a.w / b.w})` }, { transform: 'none' }], { duration: 460, delay: 120, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
     },
     resize() {
       kit.box(pizza, ctx.rects.pizza);
       trays.forEach((b, i) => kit.box(b, cell(i)));
       kit.box(bell, bellCell());
       background();
-      kit.stopHand();
+      kit.stopHand(); kit.hidePaw();
     },
     demo() {
       if (over) return;
-      const r = items.length >= next.enableAt ? bellCell() : cell(turn % config.items.length);
+      const r = items.length >= next.enableAt ? bellCell() : cell(config.items.length - 1); // 아래 줄을 가리켜야 손이 다른 쟁반을 덜 가린다
       kit.hand(r.x + r.w * 0.52, r.y + r.h * 0.5);
     },
     stopDemo() { kit.stopHand(); },
@@ -228,9 +242,9 @@ export function create(ctx, config) {
       if (items.length < next.enableAt) { helpOne('bear'); return; }
       const c = bellCell(), p = centerOf(c);
       if (!pointed) { // 먼저 종을 가리키고, 그래도 가만히 있으면 곰이 종을 친다
-        kit.paw(c.x + c.w * 0.06, p.y + c.h * 0.05, () => { kit.once(bellArt, 'an-ding'); kit.hop(bell, 0.6); }, { angle: 72, hold: 2240, bob: true });
+        kit.paw(p.x - c.w * 0.05, p.y + c.h * 0.2, () => { kit.once(bellArt, 'an-ding'); kit.hop(bell, 0.6); }, { from: 'bottom', hold: 2240, bob: true });
         pointed = true;
-      } else kit.paw(p.x, p.y + c.h * 0.12, () => { input.releaseDrag(); ring(); });
+      } else kit.paw(p.x - c.w * 0.05, p.y + c.h * 0.12, () => { input.releaseDrag(); ring(); }, { from: 'bottom' });
     },
     progress: () => items.length,
     pause(on) { kit.pause(on); },

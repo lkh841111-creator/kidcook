@@ -46,7 +46,7 @@ async function tap(p, hit) {
 }
 // 톡만으로 한 판
 async function playRound(p, shot = async () => {}) {
-  await until(p, (v) => v.name === 'TITLE'); await shot('1-title');
+  await until(p, (v) => v.name === 'TITLE'); await p.waitForTimeout(1300); await shot('1-title');
   await tap(p, 'title-start');
   await until(p, (v) => v.stepId === 'prep');
   for (let i = 0; i < 9; i++) { if (i === 4) await shot('2-prep'); await tap(p, 'board'); await p.waitForTimeout(i % 3 === 2 ? 700 : 200); }
@@ -91,6 +91,15 @@ await test('놀이 중 회전해도 진행 유지', async () => {
   if (out) await p.screenshot({ path: `${out}/rotated.png` });
   await c.close();
 });
+await test('마무리에서 계속 두드려도 새 판이 저절로 시작되지 않음', async () => {
+  const [c, p] = await open(SIZES['iphone16pro-web']);
+  await tap(p, 'guide-ok'); await playRound(p);
+  for (let v; (v = await state(p)).name !== 'TITLE' || v.changing;) { await p.touchscreen.tap(200, 520); await p.waitForTimeout(120); }
+  for (let i = 0; i < 8; i++) { await tap(p, 'title-start'); await p.waitForTimeout(120); }
+  assert.equal((await state(p)).name, 'TITLE');
+  await p.waitForTimeout(1500); await tap(p, 'title-start'); await until(p, (v) => v.stepId === 'prep');
+  await c.close();
+});
 await test('세 판 뒤 쉬는 시간', async () => {
   const [c, p] = await open(SIZES['iphone16pro-web']);
   await tap(p, 'guide-ok');
@@ -101,7 +110,9 @@ await test('세 판 뒤 쉬는 시간', async () => {
 await test('한 번 연 뒤 인터넷 없이 완주', async () => {
   const [c, p] = await open(SIZES['iphone16pro-app']);
   await tap(p, 'guide-ok');
-  await p.waitForFunction(async () => (await window.__kidcook.update.refresh()).offlineReady, null, { timeout: 20000, polling: 300 });
+  let ready = false;
+  for (let i = 0; i < 60 && !ready; i++) { ready = await p.evaluate(async () => (await window.__kidcook.update.refresh()).offlineReady); await p.waitForTimeout(300); }
+  assert.ok(ready, '오프라인 준비가 끝나지 않음');
   await p.close();
   await c.setOffline(true);
   const q = await c.newPage();
