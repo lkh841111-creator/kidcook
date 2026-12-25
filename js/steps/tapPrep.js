@@ -1,0 +1,165 @@
+// ① 준비: 도마를 톡톡 하면 재료가 스스로 갈라져 그릇에 담긴다. 칼은 나오지 않는다.
+import { createKit, centerOf } from './dishView.js';
+
+const RUB_MS = 300;    // 문지르기는 0.3초마다 톡 1회
+const LOOK_MS = 240;   // 다 갈라진 모습을 보여 주는 시간
+const FLY_MS = 340;    // 그릇까지 날아가는 시간
+const READY_MS = 170;  // 새 재료가 자리를 잡아 톡을 받기까지
+const DONE_MS = 1000;  // 마지막 톡 뒤 넘어가기까지
+const NAMES = { tomato: '토마토', mushroom: '버섯', paprika: '파프리카' };
+const JUICE = { tomato: ['#F58A6B', '#E8412E', '#FFE08A'], mushroom: ['#FFF0D6', '#DDB08A'], paprika: ['#A9DB79', '#5BA552', '#F3C04B'] };
+
+/** 톡 세기(화면 없음). tap() 은 이번 톡의 결과를 돌려준다. */
+export function createCuts(items) {
+  let index = 0, n = 0, total = 0;
+  const max = items.reduce((s, i) => s + i.taps, 0);
+  return {
+    max,
+    get total() { return total; },
+    get index() { return index; },
+    get item() { return items[index] ?? null; },
+    get over() { return index >= items.length; },
+    get state() { return this.over ? 3 : Math.ceil((3 * n) / items[index].taps); },
+    tap() {
+      if (this.over) return null;
+      const item = items[index];
+      n++; total++;
+      const cut = Math.ceil((3 * n) / item.taps), last = n >= item.taps;
+      if (last) { index++; n = 0; }
+      return { item, cut, nth: last ? item.taps : n, last, over: index >= items.length };
+    },
+  };
+}
+/** 그릇 안 재료 자리(art.bowl 의 배치와 같다) */
+export function bowlSlot(r, i) {
+  const { w, h } = r, gap = Math.min(w * 0.246, 150);
+  const p = h > w * 0.7 ? [[w / 2, h * 0.29], [w * 0.31, h * 0.6], [w * 0.69, h * 0.6]] : [[w / 2 - gap, h / 2 - 7], [w / 2, h / 2 - 2], [w / 2 + gap, h / 2 - 7]];
+  const [x, y] = p[i] ?? p[1];
+  return { x: r.x + x, y: r.y + y };
+}
+
+export function create(ctx, config) {
+  const { art, audio, clock, input } = ctx;
+  const cuts = createCuts(config.items), filled = [];
+  let kit, root, boardEl, boardArt, bowlEl, food = null, openAt = 0, lastRub = 0, rubFrom = null, finished = false;
+
+  const spot = () => { // 재료 자리: 도마 손잡이를 피해 조금 아래
+    const b = ctx.rects.board, s = Math.min(b.w - 8, b.h - 34, 540);
+    return { x: b.x + (b.w - s) / 2, y: b.y + (b.h - s) / 2 + Math.min(14, (b.h - s) / 2 - 8), w: s, h: s };
+  };
+  const draw = (id, state) => art.wrap(art.prep(id, state), art.VB.prep);
+  const drawBoard = () => { const { w, h } = ctx.rects.board; boardArt.innerHTML = art.wrap(art.board(w, h), `0 0 ${w} ${h}`); };
+  const drawBowl = () => { const { w, h } = ctx.rects.bowl; bowlEl.innerHTML = art.wrap(art.bowl(w, h, filled), `0 0 ${w} ${h}`); };
+  const background = () => ctx.setBackground((w, h) => art.room(w, h, { scene: 'prep' }));
+
+  function bring() { // 다음 재료가 위에서 통 떨어진다
+    const id = cuts.item.id;
+    food = kit.el('st-food', root, `<div>${draw(id, 0)}</div>`);
+    food.dataset.food = id;
+    boardEl.setAttribute('aria-label', `${NAMES[id] ?? '재료'} 톡톡 누르기`);
+    kit.box(food, spot());
+    kit.anim(food, [{ transform: 'translateY(-46%) scale(.7)', opacity: 0 }, { transform: 'translateY(0) scale(1.05,.93)', opacity: 1, offset: 0.55 }, { transform: 'translateY(-4%) scale(.98,1.03)', offset: 0.78 }, { transform: 'none', opacity: 1 }], { duration: 380, fade: true });
+    openAt = clock.now() + READY_MS;
+    root.dataset.state = id;
+  }
+
+  function hit(p, by = 'child') {
+    if (finished) { nudge(p); return; }
+    if (clock.now() < openAt) { nudge(p); return; }
+    const r = cuts.tap();
+    if (!r) return;
+    const { id, sfx } = r.item, me = food;
+    audio.sfx(sfx, { pitch: 0.94 + r.nth * 0.07 });
+    const skin = me.firstElementChild;
+    skin.innerHTML = draw(id, r.cut);
+    kit.once(skin, 'an-split');
+    kit.squash(me);
+    const s = spot(), c = p ?? centerOf(s);
+    kit.ring(c.x, c.y, 100);
+    kit.burst(c.x, c.y, JUICE[id] ?? ['#fff'], { r: Math.max(56, s.w * 0.2), size: Math.max(12, s.w * 0.036) });
+    if (by === 'child') ctx.hint.progress();
+    if (!r.last) return;
+    openAt = Infinity;
+    if (r.over) finish();
+    clock.after(LOOK_MS, () => { toBowl(me, id, r.over); if (!r.over) bring(); });
+  }
+  // 세지 않는 톡에도 바로 대답한다
+  function nudge(p) {
+    audio.sfx('tap', { gain: 0.5 });
+    if (p) kit.ring(p.x, p.y, 80);
+    kit.squash(finished ? bowlEl : food);
+  }
+
+  function toBowl(el, id, last) {
+    const s = spot(), at = bowlSlot(ctx.rects.bowl, filled.length), c = centerOf(s);
+    const dx = at.x - c.x, dy = at.y - c.y, k = Math.min(0.3, 96 / s.w);
+    audio.sfx('whoosh', { gain: 0.6 });
+    el.classList.add('is-flying');
+    kit.anim(el, [
+      { transform: 'none' },
+      { transform: `translate(${dx * 0.3}px,${dy * 0.3 - 50}px) scale(.7) rotate(6deg)`, offset: 0.4 },
+      { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(0deg)` },
+    ], { duration: FLY_MS, easing: 'cubic-bezier(.5,.1,.7,1)', keep: true });
+    clock.after(FLY_MS, () => {
+      el.remove();
+      filled.push(id);
+      drawBowl();
+      kit.squash(bowlEl);
+      audio.sfx('pop', { pitch: 0.9 + filled.length * 0.12 });
+      const t = bowlSlot(ctx.rects.bowl, filled.length - 1);
+      kit.burst(t.x, t.y, ['#FFD54A', '#FFFDF8', '#F4B52E'], { n: last ? 12 : 7, r: last ? 110 : 60 });
+      if (last) { kit.hop(bowlEl, 1.4); audio.sfx('greet', { gain: 0.7 }); }
+    });
+  }
+  function finish() {
+    finished = true;
+    root.dataset.state = 'done';
+    ctx.hint.pause(true);
+    kit.stopHand();
+    audio.voice(config.voice?.done);
+    clock.after(DONE_MS, () => ctx.done());
+  }
+
+  return {
+    mount(r) {
+      root = r;
+      root.classList.add('st', 'st-prep');
+      root.dataset.screen = config.id;
+      kit = createKit(ctx, root);
+      background();
+      boardEl = kit.button('board', '재료 톡톡 누르기');
+      boardArt = kit.el('st-fill', boardEl);
+      bowlEl = kit.el('st-art');
+      input.rubTarget(boardEl, {
+        onDown: (p) => { rubFrom = p; lastRub = clock.now(); hit(p); },
+        onMove: (p) => {
+          const t = clock.now();
+          if (!rubFrom || Math.hypot(p.x - rubFrom.x, p.y - rubFrom.y) < 14 || t - lastRub < RUB_MS) return;
+          rubFrom = p; lastRub = t; hit(p);
+        },
+        onUp: () => { rubFrom = null; },
+        onTap: (p) => hit(p),
+      });
+      this.resize();
+      bring();
+    },
+    resize() {
+      kit.box(boardEl, ctx.rects.board);
+      kit.box(bowlEl, ctx.rects.bowl);
+      drawBoard(); drawBowl(); background();
+      for (const f of root.querySelectorAll('.st-food')) kit.box(f, spot());
+      kit.stopHand();
+    },
+    demo() { if (finished) return; const s = spot(); kit.hand(s.x + s.w * 0.56, s.y + s.h * 0.56); },
+    stopDemo() { kit.stopHand(); },
+    assist() {
+      if (finished) return;
+      const s = spot(), p = { x: s.x + s.w * 0.55, y: s.y + s.h * 0.6 };
+      kit.stopHand();
+      kit.paw(p.x, p.y, () => hit(p, 'bear'));
+    },
+    progress: () => cuts.total,
+    pause(on) { kit.pause(on); },
+    unmount() { kit.clear(); },
+  };
+}

@@ -52,7 +52,7 @@ export function room(w,h,{night=false,counterY,scene='topping',deco=true}={}){
     const st=[[.17,.08,2.5],[.255,.044,2],[.354,.094,2.5],[.45,.05,2],[.894,.0875,2.5],[.08,.2,2],[.93,.24,2]];
     return clipBox(w,h,R(0,0,w,h,0,C.night)+(l?windowPic(w-262*k,-58*k,.8*k,{night}):windowPic(w-176*k,-26*k,.9*k,{night}))+A('a-stars',st.map(([x,y,r])=>El(f0(x*w),f0(y*h),r*k,r*k,'#7C89B8',null)).join(''))+R(0,h-(l?46*k:64*k),w,(l?46:64)*k,0,C.nightD));
   }
-  const S=SC[scene]||SC.topping,c=counterY??f0(h*S[l?1:0]);
+  const S=SC[scene]||SC.topping,c=Math.max(0,Math.min(h,counterY??f0(h*S[l?1:0])));
   let o=R(0,0,w,h,0,C.wall)+tiles(w,c)+(deco?S[2](w,h,c,k,l):'')+R(0,c,w,h-c,0,C.counter)+R(0,c,w,12,0,'#C6DEE6');
   if(deco&&w>700&&h-c>260&&scene!=='finish') o+=counterDeco(l?w*.68:116,l?h-70:h-74,l?220:w-228);
   return clipBox(w,h,o);
@@ -64,7 +64,7 @@ export function board(w,h){
 /** 재료 그릇. filled: 담긴 재료 id 배열(또는 [참,거짓,거짓]) */
 export function bowl(w,h,filled=[]){
   const ids=['tomato','mushroom','paprika'],tri=h>w*.7,on=(k,i)=>filled.includes(k)||filled[i]===true;
-  const gap=Math.min(w*.246,150),s=tri?.5*Math.min(w,h)/160:.72*h/128;
+  const gap=Math.min(w*.246,150),s=tri?.5*Math.min(w,h)/160:Math.min(.72*h/128,gap/118);
   const pos=tri?[[w/2,h*.29,-4],[w*.31,h*.6,-8],[w*.69,h*.6,8]]:[[w/2-gap,h/2-7,-9],[w/2,h/2-2,3],[w/2+gap,h/2-7,8]];
   return R(4,16,w-8,h-20,(h-20)/2,C.prop,null,5,'fill-opacity=".55"')+R(4,6,w-8,h-22,(h-22)/2,WHITE,'#8FAFBF',3)+R(17,17,w-34,h-46,(h-46)/2,'#E3ECF1')+ids.map((k,i)=>G(silhouette(k,on(k,i)),pos[i][0],pos[i][1],s,pos[i][2])).join('');
 }

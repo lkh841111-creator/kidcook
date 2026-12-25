@@ -45,7 +45,8 @@ export function createView(app, { reducedMotion = () => false } = {}) {
     const layer = {
       root, bg, stage, night: false,
       background(v, { night = false } = {}) { draw = v; layer.night = night; root.classList.toggle('is-night', night); paint(); },
-      resize() { place(stage); if (typeof draw === 'function') paint(); },
+      place() { place(stage); },
+      repaint() { if (typeof draw === 'function') paint(); },
       remove() { alive.delete(layer); root.remove(); },
       fadeIn() {
         root.classList.add('is-entering');
@@ -65,11 +66,13 @@ export function createView(app, { reducedMotion = () => false } = {}) {
     if (n.fullW < 1 || n.fullH < 1) return;
     if (!force && o && n.W === o.W && n.H === o.H && n.fullW === o.fullW && n.fullH === o.fullH && n.safe.l === o.safe.l && n.safe.t === o.safe.t) return;
     size = n;
-    for (const l of alive) l.resize();
+    for (const l of alive) l.place();
     place(lockStage);
     // 폭과 높이가 뒤바뀐 경우만 회전으로 본다(Safari 막대가 접히는 것과 구별)
     const rotated = !!o && (o.fullW > o.fullH) !== (n.fullW > n.fullH);
     for (const f of subs) f(size, rotated);
+    // 배경은 새 자리(rects)가 정해진 뒤에 그려야 조리대 높이가 맞는다
+    for (const l of alive) l.repaint();
   }
   size = measure();
   place(lockStage);

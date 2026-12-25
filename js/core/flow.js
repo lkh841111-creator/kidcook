@@ -320,6 +320,7 @@ export function createFlow({
     view.cover(!!small);
     lastTouch = clock.now();
     pauses.remove('menu');
+    if (!view.lockButton.hidden) view.lockButton.focus?.({ preventScroll: true });
   }
   async function openSmall() {
     if (small) return;

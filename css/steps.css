@@ -1,0 +1,89 @@
+/* 다섯 단계. 자리와 크기는 js 가 rects 로 정하고, 여기는 겹침 순서와 반응만 */
+.st{isolation:isolate}
+.st-fill,.st-art,.st-food,.st-pizza,.st-top,.st-ghost,.st-fly,.st-steam,.st-bubbles,.st-shade,.st-gift,.st-spoon,.fx-dot,.fx-ring,.fx-hand,.fx-paw{position:absolute}
+.st-fill{inset:0}
+.st-art,.st-food,.st-top,.st-ghost,.st-fly,.st-steam,.st-bubbles,.st-shade,.st-gift,.st-spoon,.fx-dot,.fx-ring,.fx-hand,.fx-paw,.st>.st-fill{pointer-events:none}
+.st-press{transition:transform .16s ease-out}
+.hit.is-pressed>.st-press{transform:scale(.93);transition-duration:.04s}
+.st-shadow{position:absolute;inset:2% 1.5% -4.4% 1.5%;border-radius:50%;background:#A5C5D1}
+.st .st-shadow+svg{position:absolute;inset:0}
+
+/* 연출 도구 */
+.fx-dot{z-index:30;border-radius:50%;will-change:transform,opacity}
+.fx-ring{z-index:29;border-radius:50%;border:7px solid #FFFDF8;opacity:.8}
+.fx-hand{z-index:40;transition:opacity .16s ease-out;will-change:transform}
+.fx-hand.is-off{opacity:0}
+.fx-paw{z-index:39}
+.fx-paw>div{width:100%;height:100%;will-change:transform}
+
+/* ① 준비 */
+.st-food{z-index:3}
+.st-food>div{width:100%;height:100%}
+.st-food.is-flying{z-index:6;will-change:transform}
+.st-prep .st-art{z-index:2}
+
+/* ② 소스 */
+.st-sauce-pic{position:absolute;left:8.2524%;top:8.2524%;width:83.4952%;height:83.4952%}
+.st-bear>div{width:100%;height:100%;transform-origin:50% 100%}
+.st-paws{z-index:2}
+.st-spoon{z-index:3;left:-60px;top:-220px;width:260px;height:285px;transform-origin:60px 220px;will-change:transform}
+.st-spoon.is-gliding{transition:transform .13s ease-out}
+
+/* ③ 토핑 */
+.st-pizza{z-index:2;border-radius:50%;cursor:pointer;transition:transform .16s ease-out}
+.st-pizza>*{pointer-events:none}
+.st-pizza.is-near{transform:scale(1.03)}
+.st-top>div,.st-ghost>div{width:100%;height:100%}
+.st-top{transform-origin:50% 60%}
+.st-ghost{z-index:20;left:calc(var(--s)*-.5);top:calc(var(--s)*-.5);width:var(--s);height:var(--s);will-change:transform;filter:drop-shadow(0 10px 5px rgba(58,37,64,.22))}
+.hit.is-out .a-item{opacity:.28}
+
+/* ④ 굽기 */
+.st-shade{border-radius:50%;background:#A5C5D1}
+.st-fly{z-index:12;left:-206px;top:-206px;width:412px;height:412px;will-change:transform}
+.st-steam{opacity:0;transition:opacity .3s}
+.st-steam[data-at=bear]{z-index:5}
+.is-ready .st-steam:not([data-at]),.is-served .st-steam[data-at=bear]{opacity:1;animation:st-steam 1.9s ease-in-out infinite}
+.st-steam+.st-steam{animation-delay:-.8s!important}
+.is-served .st-steam:not([data-at]){animation:none;opacity:0}
+.is-served .st-steam[data-at=bear]{animation-iteration-count:1;animation-fill-mode:forwards;animation-delay:0s!important}
+.st-browning{animation:st-brown 5s ease-in-out .4s both}
+.st-bubbles{opacity:0;transition:opacity .4s}
+.is-hot .st-bubbles{opacity:1}
+.st-bubbles i{position:absolute;width:9%;aspect-ratio:1;margin:-3% 0 0 -4.5%;border-radius:50%;background:#FFE9A6;border:2px solid #E8A336;transform:scale(0)}
+.st-bubbles i.is-sauce{background:#E0603F;border-color:#A93319;width:6%}
+.is-hot .st-bubbles i{animation:st-bub 1.25s ease-out var(--d) infinite}
+@keyframes st-steam{0%{transform:translateY(16%) scaleY(.6);opacity:0}35%{opacity:.95}100%{transform:translateY(-34%) scaleY(1.1);opacity:0}}
+@keyframes st-brown{from{opacity:0}to{opacity:1}}
+@keyframes st-bub{0%{transform:scale(0);opacity:1}62%{transform:scale(1) translateY(-14%);opacity:1}78%{transform:scale(1.35) translateY(-20%);opacity:0}100%{transform:scale(0);opacity:0}}
+
+/* ⑤ 먹이기 */
+.st-friend{z-index:2;border-radius:24px;transition:transform .22s cubic-bezier(.3,1.5,.6,1)}
+.st-friend[data-seat="0"]{transform-origin:0 0}
+.st-friend[data-seat="1"]{transform-origin:100% 0}
+.st-friend[data-seat="2"]{transform-origin:0 100%}
+.st-friend[data-seat="3"]{transform-origin:100% 100%}
+.st-friend.is-near{transform:scale(1.06)}
+.st-friend.is-big{transform:scale(1.15);z-index:4}
+.st-friend .an-chew:not(.is-cheesy) .a-string{display:none}
+.st-friend .is-puffy .a-cheeks{animation-name:st-puff}
+.st-friend .is-crispy .a-head,.st-friend .is-crispy .a-mouth{animation-duration:.27s}
+@keyframes st-puff{0%,100%{transform:none}50%{transform:scale(1.1,1.4)}}
+.st-slice{z-index:5}
+.st-slice.is-held,.st-slice.is-gone:not(.is-empty){z-index:10}
+.st-piece{transition:transform .08s ease-out;will-change:transform}
+.st-slice.is-pressed>.st-piece{transform:scale(1.05)}
+.st-slice.is-held>.st-piece{transition:none}
+.st-slice.is-gone>.st-piece{transition:none}
+.st-slice.is-empty>.st-piece{visibility:hidden}
+.st-slice.is-empty{z-index:1;cursor:default}
+.st-crumbs{opacity:0;transition:opacity .2s}
+.st-slice.is-gone>.st-crumbs{opacity:1}
+.st-gift{z-index:8}
+
+/* 동작 줄이기: 되풀이되는 큰 움직임을 끈다 */
+.reduce-motion :is(.st-friend,.st-pizza,.st-press,.st-spoon){transition-duration:.01s}
+.reduce-motion .st-bubbles i{animation:none!important;transform:scale(.8)}
+.reduce-motion .st-steam{animation:none!important;transform:none}
+.reduce-motion .is-ready .st-steam:not([data-at]),.reduce-motion .is-served .st-steam[data-at=bear]{opacity:.9}
+.reduce-motion .st-friend.is-puffy .a-cheeks{animation:none!important}

@@ -1,5 +1,5 @@
 // 오프라인 저장(부록 10장). VERSION 줄은 tools/build.mjs 가 바꾼다. 손으로 고치지 않는다.
-const VERSION = 'v1-bc9bbb2e';
+const VERSION = 'v4-2180bc92';
 importScripts('./sw-manifest.js'); // self.KIDCOOK = { version, files: { 경로: 내용 해시 } }
 
 const SCOPE = new URL(self.registration.scope);
