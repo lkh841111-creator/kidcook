@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "pizza",
+  "shape": "circle",
+  "steps": [
+    {
+      "id": "prep", "type": "tapPrep", "effect": "split",
+      "voice": { "intro": "v02", "hint": "v02", "done": "v03" },
+      "items": [
+        { "id": "tomato", "taps": 3, "sfx": "squish" },
+        { "id": "mushroom", "taps": 3, "sfx": "soft" },
+        { "id": "paprika", "taps": 3, "sfx": "crunch" }
+      ]
+    },
+    {
+      "id": "sauce", "type": "spread", "sfx": "swish",
+      "voice": { "intro": "v04", "hint": "v04" },
+      "color": "#D9482B", "bakedColor": "#C23F25",
+      "completeAt": 0.7, "tapBrush": 0.45, "minGain": 0.09
+    },
+    {
+      "id": "topping", "type": "place", "sfx": "pop",
+      "voice": { "intro": "v05", "hint": "v05", "next": "v06" },
+      "items": ["cheese", "mushroom", "paprika"],
+      "next": { "icon": "bearBell", "enableAt": 5, "glowAt": 8 },
+      "max": 24
+    },
+    {
+      "id": "bake", "type": "cook", "tool": "oven", "seconds": 6, "sfx": "ding",
+      "voice": { "intro": "v07", "ready": "v08", "hint": "v08", "done": "v09" },
+      "hintManual": true, "outStage": "baked"
+    },
+    {
+      "id": "share", "type": "serve", "portion": "slice", "portions": 4, "sfx": "munch",
+      "voice": { "intro": "v10", "hint": "v10", "first": "v11" },
+      "guests": ["rabbit", "cat", "dog", "bear"]
+    }
+  ]
+}

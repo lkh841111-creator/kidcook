@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>꼬마 요리사 곰</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="3살 아이가 톡톡 눌러 피자를 만드는 놀이">
+<meta name="theme-color" content="#FFF4DF">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="꼬마 요리사">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
+<link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
+<link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/art.css">
+<link rel="stylesheet" href="./css/steps.css">
+<link rel="stylesheet" href="./css/screens.css">
+</head>
+<body>
+<div id="app">
+  <div id="splash" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<!-- 프로그램을 받지 못했을 때만 보이는 다시 하기. 다른 파일이 하나도 없어도 동작한다. -->
+<button id="boot-fail" type="button" aria-label="다시 하기" hidden>
+  <svg viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <circle cx="100" cy="100" r="92" fill="#FFD766" stroke="#4A2C1A" stroke-width="8"/>
+    <path d="M146 100a46 46 0 1 1-14-33" fill="none" stroke="#4A2C1A" stroke-width="14" stroke-linecap="round"/>
+    <path d="M136 38v34h-34" fill="none" stroke="#4A2C1A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</button>
+<noscript>이 놀이는 자바스크립트를 켜야 합니다.</noscript>
+<script>
+(function () {
+  var b = document.getElementById('boot-fail');
+  function show() { if (!window.__kidcookBooted) b.removeAttribute('hidden'); }
+  b.addEventListener('click', function () { location.reload(); });
+  window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') show(); }, true);
+  setTimeout(show, 20000);
+})();
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

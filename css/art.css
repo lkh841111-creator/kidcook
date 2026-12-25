@@ -1,0 +1,103 @@
+/* 그림의 움직임. 부품(a-*)은 회전축만, 움직임(an-*)은 감싸는 요소에 붙인다.
+   한 번 움직임: an-bounce an-wiggle an-squash an-pop an-fly an-split an-ding an-shake
+   계속 움직임: an-wave an-dance an-chew an-breathe an-shine an-steam an-sleep an-bubble an-tap an-glow an-float */
+svg{stroke-linejoin:round;stroke-linecap:round}
+[class^="an-"],[class*=" an-"],[class^="a-"],[class*=" a-"]{transform-box:fill-box;transform-origin:50% 50%}
+.a-head{transform-origin:50% 96%}
+.a-hat{transform-origin:45% 100%}
+.a-body{transform-origin:50% 100%}
+.a-ear{transform-origin:50% 95%}
+.k-dog .a-earL{transform-origin:80% 8%}
+.k-dog .a-earR{transform-origin:20% 8%}
+.a-armL.a-up{transform-origin:100% 95%}
+.a-armR.a-up{transform-origin:0% 95%}
+.a-armL.a-dn{transform-origin:95% 0%}
+.a-armR.a-dn{transform-origin:5% 0%}
+.a-armR.a-hand{transform-origin:30% 100%}
+.a-mouth{transform-origin:50% 0%}
+.a-bell{transform-origin:50% 0%}
+.a-ding{transform-origin:50% 100%}
+.a-clapper{transform-origin:50% 0%}
+.a-string{transform-origin:50% 0%}
+.a-steam,.a-sleeper{transform-origin:50% 100%}
+.a-door{transform-origin:50% 100%}
+.t-cheese{transform-origin:50% 30%}
+
+@keyframes k-bounce{0%,100%{transform:none}25%{transform:translateY(-9%) scale(.97,1.04)}50%{transform:scale(1.05,.95)}70%{transform:translateY(-3%)}}
+@keyframes k-wiggle{0%,100%{transform:none}25%{transform:rotate(-6deg)}60%{transform:rotate(5deg)}85%{transform:rotate(-2deg)}}
+@keyframes k-squash{0%,100%{transform:none}30%{transform:scale(1.09,.88)}60%{transform:scale(.96,1.05)}80%{transform:scale(1.02,.99)}}
+@keyframes k-pop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.1);opacity:1}78%{transform:scale(.96)}100%{transform:none}}
+@keyframes k-fly{0%{transform:translate(var(--fx,0px),var(--fy,-60px)) scale(.8)}45%{transform:translate(calc(var(--fx,0px)*.45),calc(var(--fy,-60px)*.45 - 30px)) scale(1.12) rotate(8deg)}82%{transform:scale(1.08,.92)}100%{transform:none}}
+@keyframes k-split{0%{transform:translate(var(--px,0px),var(--py,0px)) scale(.94)}60%{transform:translate(calc(var(--px,0px)*-.12),calc(var(--py,0px)*-.12)) scale(1.04)}100%{transform:none}}
+@keyframes k-drops{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.1);opacity:1}100%{transform:none}}
+@keyframes k-shake{0%,100%{transform:none}25%{transform:translateX(-2.5%)}75%{transform:translateX(2.5%)}}
+@keyframes k-ding{0%,100%{transform:none}20%{transform:rotate(-9deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
+@keyframes k-wave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(15deg)}}
+@keyframes k-waveL{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-15deg)}}
+@keyframes k-tilt{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(3deg)}}
+@keyframes k-sway{0%,100%{transform:translateX(-2.5%) rotate(-3deg)}25%,75%{transform:translateY(-3%)}50%{transform:translateX(2.5%) rotate(3deg)}}
+@keyframes k-chew{0%,100%{transform:none}50%{transform:scale(1.025,.965)}}
+@keyframes k-chewm{0%,100%{transform:none}50%{transform:scale(.72,1.25)}}
+@keyframes k-cheek{0%,100%{transform:none}50%{transform:scale(1.05,1.14)}}
+@keyframes k-nibble{0%,100%{transform:none}50%{transform:translateY(-4%)}}
+@keyframes k-breathe{0%,100%{transform:none}50%{transform:scale(1.012,1.028)}}
+@keyframes k-sleep{0%,100%{transform:none}50%{transform:translateY(-2.5%) scale(1.015,1.03)}}
+@keyframes k-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes k-ear{0%,86%,100%{transform:none}90%{transform:rotate(-7deg)}95%{transform:rotate(4deg)}}
+@keyframes k-turn{to{transform:rotate(360deg)}}
+@keyframes k-soft{0%,100%{transform:none}50%{transform:scale(1.04)}}
+@keyframes k-steam{0%{transform:translateY(12%) scaleY(.7);opacity:0}30%{opacity:.95}70%{transform:translateY(-10%) scaleX(-1);opacity:.7}100%{transform:translateY(-26%) scaleX(-1) scaleY(1.1);opacity:0}}
+@keyframes k-bubble{0%,100%{transform:none}35%{transform:scale(1.06,.95)}70%{transform:scale(.97,1.06)}}
+@keyframes k-tap{0%,100%{transform:translate(9%,9%)}40%,55%{transform:none}}
+@keyframes k-rings{0%,32%{transform:scale(.6);opacity:0}45%{transform:none;opacity:1}75%,100%{transform:scale(1.12);opacity:0}}
+@keyframes k-float{0%,100%{transform:none}50%{transform:translateY(-3%)}}
+@keyframes k-heat{0%,100%{opacity:0}50%{opacity:.8}}
+@keyframes k-fade{from{opacity:.35}to{opacity:1}}
+
+/* 표정: 늘 살아 있게 */
+.a-blink{animation:k-blink 4.6s linear infinite}
+.k-rabbit .a-blink{animation-delay:-1.3s}.k-cat .a-blink{animation-delay:-2.7s}.k-dog .a-blink{animation-delay:-3.6s}
+.a-heat{opacity:.3;animation:k-heat 2.6s ease-in-out infinite}
+
+/* 한 번 */
+.an-bounce{animation:k-bounce .55s ease-out}
+.an-wiggle{animation:k-wiggle .7s ease-in-out}
+.an-squash{animation:k-squash .38s ease-out}
+.an-pop{animation:k-pop .42s ease-out both}
+.an-fly{animation:k-fly .45s cubic-bezier(.3,.7,.4,1) both}
+.an-shake{animation:k-shake .16s ease-in-out 3}
+.an-split .a-part{animation:k-split .34s ease-out both}
+.an-split .a-drops{animation:k-drops .34s ease-out both}
+.an-ding .a-ding,.an-ding .a-bell{animation:k-ding .6s ease-in-out}
+.an-ding .a-dingline{animation:k-pop .4s ease-out both}
+
+/* 계속 */
+.an-wave .a-armR.a-up{animation:k-wave .8s ease-in-out infinite}
+.an-wave .a-armL.a-up{animation:k-waveL .8s ease-in-out infinite}
+.an-wave .a-head{animation:k-tilt 1.6s ease-in-out infinite}
+.an-dance{animation:k-sway 1.1s ease-in-out infinite;transform-origin:50% 100%}
+.an-dance .a-armR{animation:k-wave .55s ease-in-out infinite}
+.an-dance .a-armL{animation:k-waveL .55s ease-in-out -.27s infinite}
+.an-dance .a-head{animation:k-tilt 1.1s ease-in-out -.27s infinite}
+.an-chew .a-head{animation:k-chew .42s ease-in-out infinite}
+.an-chew .a-mouth{animation:k-chewm .42s ease-in-out infinite}
+.an-chew .a-cheeks{animation:k-cheek .42s ease-in-out infinite}
+.an-chew .a-held{animation:k-nibble .84s ease-in-out infinite}
+.an-breathe{animation:k-breathe 2.8s ease-in-out infinite;transform-origin:50% 100%}
+.an-breathe .a-ear{animation:k-ear 5.2s ease-in-out infinite}
+.an-breathe .a-earR{animation-delay:-2.1s}
+.an-sleep .a-sleeper{animation:k-sleep 3.6s ease-in-out calc(var(--i,0)*-.8s) infinite}
+.an-shine .a-rays{animation:k-turn 24s linear infinite}
+.an-glow .a-glow{animation:k-soft 1.8s ease-in-out infinite}
+.an-steam .a-steam,.a-steam.an-steam{animation:k-steam 2.4s ease-in-out infinite}
+.an-steam .a-steam:nth-of-type(2n){animation-delay:-1.1s}
+.an-bubble .t-cheese{animation:k-bubble .9s ease-in-out infinite}
+.an-bubble g:nth-child(2n)>.t-cheese{animation-delay:-.45s}
+.an-tap .a-hand{animation:k-tap 1.1s ease-in-out infinite}
+.an-tap .a-rings{animation:k-rings 1.1s ease-out infinite}
+.an-float{animation:k-float 2.4s ease-in-out infinite}
+.art-paused *,.art-paused{animation-play-state:paused!important}
+
+/* 동작 줄이기: 큰 움직임은 끄고 짧은 페이드만 */
+.reduce-motion :is([class^="an-"],[class*=" an-"]),.reduce-motion :is([class^="an-"],[class*=" an-"]) :is([class^="a-"],[class*=" a-"]),.reduce-motion .a-blink,.reduce-motion .a-heat{animation:none!important}
+.reduce-motion :is(.an-bounce,.an-wiggle,.an-squash,.an-pop,.an-fly,.an-shake,.an-split,.an-ding,.an-tap,.an-chew){animation:k-fade .25s ease-out!important}

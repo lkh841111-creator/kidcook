@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>그림 펼침표</title><link rel="icon" href="../assets/icons/favicon.svg"><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="../css/art.css"><style>
+body{margin:16px;font:13px/1.3 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#D5E8EC;color:#3A2540}
+section{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}h2{margin:8px 0}figure{margin:0;background:#c3dbe2;border-radius:12px;padding:14px 10px 6px}figcaption{text-align:center;margin-top:8px}
+.w{background:#E2A565}</style></head><body><label><input type="checkbox" id="rm"> 동작 줄이기</label><div id="o"></div><script type="module">
+import * as A from '../js/art/index.js';
+const {wrap,VB}=A,o=document.getElementById('o');let S;
+const sec=t=>{o.insertAdjacentHTML('beforeend',`<h2>${t}</h2><section id="s${o.childElementCount}"></section>`);S=o.lastElementChild};
+const put=(name,inner,vb,w=120,cls='',bg='')=>{const[,,a,b]=vb.split(' ').map(Number);S.insertAdjacentHTML('beforeend',`<figure class="${bg}"><div style="width:${w}px;height:${w*b/a}px">${wrap(inner,vb,{label:name,cls})}</div><figcaption>${name}</figcaption></figure>`)};
+const K=['bear','rabbit','cat','dog'],E=['base','happy','eat','sleep','yawn'],T=['cheese','mushroom','paprika'],PR=['tomato','mushroom','paprika'];
+sec('썰기 prep');for(const p of PR)for(let s=0;s<4;s++)put(`${p} ${s}`,A.prep(p,s),VB.prep,230,'an-split','w');
+sec('얼굴 head');for(const k of K)for(const e of E)put(`${k} ${e}`,A.head(k,e),VB.head,110);put('모자 없음',A.head('bear','base',{hat:false}),VB.head,110);
+sec('곰 전신 bear');for(const[e,p,c]of[['base','idle','an-breathe'],['happy','wave','an-wave'],['happy','mitts','an-dance'],['happy','cheer','an-dance'],['yawn','yawn',''],['sleep','bow',''],['happy','peek','']])put(`${p} ${e} ${c}`,A.bear(e,p),VB.bear,210,c);put('carry',A.bear('happy','carry',{hold:`<g transform="scale(.42 .2)">${A.samplePizza({baked:true})}</g>`}),VB.bear,210);
+sec('상반신 bust / friend');for(const k of K){put(k+' bust',A.bust(k,'happy',{paws:k==='bear'}),VB.bust,120);put(k+' friend',A.friend(k),VB.friend,140,'an-breathe');put(k+' eat an-chew',A.friend(k,'eat',{held:T}),VB.friend,140,'an-chew')}
+sec('토핑, 그릇 자리');for(const t of T){put(t,A.topping(t),VB.topping);put(t+' 구움',A.topping(t,{baked:true}),VB.topping,120,'an-bubble');put(t+' 쟁반',A.tray(t),VB.tray)}for(const t of PR){put(t+' 빈',A.silhouette(t,false),VB.silhouette,90);put(t+' 참',A.silhouette(t,true),VB.silhouette,90)}
+sec('피자');put('dough',A.dough(),VB.pizza,180);put('dough baked',A.dough({baked:true}),VB.pizza,180);put('소스',A.dough()+A.sauceFull(),VB.pizza,180);put('견본',A.samplePizza(),VB.pizza,180);put('견본 구움',A.samplePizza({baked:true}),VB.pizza,180);put('startPizza',A.startPizza(),VB.startPizza,180);
+const pz=A.samplePizza({baked:true});for(let q=0;q<4;q++)put('slice '+q,A.slice(q,pz),VB.slice[q],110);put('heldSlice',A.heldSlice(T),VB.heldSlice);put('heldSlice 빈',A.heldSlice(),VB.heldSlice);put('cheeseString',A.cheeseString(),'-30 40 60 65',70);put('spoon',A.spoon(),VB.spoon);
+sec('종, 빛, 손, 오븐');for(const s of['dim','on','glow'])put('bell '+s,A.bell(s),VB.bell,150,'an-shine an-glow');put('glow',A.glow(),VB.glow,120,'an-shine');put('손 시범 an-tap',A.tapRings()+A.hand(),VB.handTap,110,'an-tap');put('mitt',A.mitt(),VB.mitt,90);put('plate',A.plate(),VB.plate);put('plate 부스러기',A.plate({crumbs:true}),VB.plate);put('crumbs',A.crumbs(),VB.crumbs,80);put('steam',A.steam(),VB.steam,50,'an-steam');put('playBadge',A.playBadge(),VB.playBadge,90);
+put('oven 꺼짐',A.oven(),VB.oven,220);put('oven 열림+피자',A.oven({door:'open',inner:pz}),VB.oven,220);put('oven 굽기',A.oven({lit:true,inner:pz}),VB.oven,220,'an-bubble');put('oven 띵',A.oven({lit:true,inner:pz,ding:true}),VB.oven,220,'an-ding');put('oven 켜진 채 열림',A.oven({lit:true,door:'open'}),VB.oven,220);
+sec('아이콘');put('lock',A.lock(),VB.lock,60);put('lock night',A.lock({night:true}),VB.lock,60);put('phonesPic',A.phonesPic(),VB.phonesPic,200);put('padPic',A.padPic(),VB.padPic,130);put('retry',A.retryIcon(),VB.retryIcon,110);put('close',A.closeIcon(),VB.closeIcon,50);put('speaker',A.speakerIcon(),VB.speakerIcon,68);put('moon',A.moonIcon(),VB.moonIcon,60);
+sec('도마, 그릇, 식탁, 침대');put('board',A.board(358,444),'0 0 358 444',180);put('bowl',A.bowl(358,128,['tomato']),'0 0 358 128',300);put('bowl 다 참',A.bowl(358,128,PR),'0 0 358 128',300);put('bowl 정사각',A.bowl(160,160,['tomato','mushroom']),'0 0 160 160',150);put('bowl 736',A.bowl(736,128,PR),'0 0 736 128',400);put('table',A.table(370,150),'0 0 370 150',300);
+for(const[w,h]of[[358,580],[358,444],[736,870],[583,288],[375,288],[940,666],[484,233]])put(`bed ${w}×${h}`,A.bed(w,h),`0 0 ${w} ${h}`,Math.min(w,h>w?230:440),'an-sleep');
+sec('배경 room');for(const s of['title','prep','sauce','topping','bake','share','finish'])for(const[w,h]of[[390,664],[667,320],[1024,698]])put(`${s} ${w}×${h}`,A.room(w,h,{scene:s}),`0 0 ${w} ${h}`,w>h?230:120);put('밤',A.room(390,664,{night:true}),'0 0 390 664',120);put('밤 가로',A.room(667,320,{night:true}),'0 0 667 320',230);
+document.getElementById('rm').onchange=e=>document.documentElement.classList.toggle('reduce-motion',e.target.checked);
+S.insertAdjacentHTML('beforeend','<i id="ready"></i>');
+</script></body></html>

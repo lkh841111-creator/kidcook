@@ -1,0 +1,13 @@
+{
+  "name": "kidcook",
+  "private": true,
+  "type": "module",
+  "description": "꼬마 요리사 곰. 게임 실행에는 설치가 필요 없다. 아래 명령은 개발자 검사용.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "check": "node tools/check.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

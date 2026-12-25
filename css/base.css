@@ -1,0 +1,70 @@
+/* 화면 틀과 공통 규칙. 그림은 art.css, 단계는 steps.css, 화면은 screens.css */
+*,*::before,*::after{box-sizing:border-box}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;
+  background:#FFF4DF;color:#4A2C1A;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+body{position:fixed;inset:0;width:100%}
+html,body,#app,#app *{
+  touch-action:none;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-user-drag:none;
+}
+/* 부모 메뉴처럼 세로로 넘겨야 하는 곳에만 붙인다 */
+#app .scroll,#app .scroll *{touch-action:pan-y}
+.scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+#app{position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;overflow:hidden}
+.safe-probe{position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.layers,.overlays,.layer{position:absolute;inset:0}
+.overlays{pointer-events:none}
+.overlays>.layer{pointer-events:auto}
+.layer{opacity:1;transition:opacity .3s ease-out;overflow:hidden}
+.layer.is-entering{opacity:0;transition:none}
+.layer>.bg{position:absolute;inset:0;pointer-events:none;background:#FFF4DF}
+.layer.is-night>.bg{background:#1E2A4A}
+.layer>.bg>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage{position:absolute}
+.stage svg{display:block;pointer-events:none}
+
+/* 누르는 곳: 글자와 그림은 안쪽에 두고 눌리지 않게 */
+.hit{
+  -webkit-appearance:none;appearance:none;position:absolute;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;
+  cursor:pointer;outline:none;border-radius:20px;
+}
+.hit>*{pointer-events:none}
+.hit:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:4px solid #176669;outline-offset:2px}
+[hidden]{display:none!important}
+
+/* 자물쇠 */
+.lock-stage{pointer-events:none}
+.lock{left:16px;top:16px;width:44px;height:44px;border-radius:50%;pointer-events:auto}
+.lock-art,.lock-art svg,.lock-ring{position:absolute;inset:0;width:100%;height:100%}
+.lock-ring{overflow:visible;transform:rotate(-90deg)}
+.lock-ring circle{fill:none;stroke:#176669;stroke-width:4;stroke-linecap:round;stroke-dasharray:125.7;stroke-dashoffset:125.7;opacity:0}
+.is-night .lock-ring circle{stroke:#FFE9A8}
+.lock.is-pressed .lock-ring circle{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 1.9s linear}
+.lock-hint{position:absolute;left:68px;top:16px;height:44px;margin:0;padding:0 14px;display:flex;align-items:center;
+  font-size:16px;font-weight:600;line-height:1;white-space:nowrap;border-radius:22px;background:#fff;color:#33424C;
+  box-shadow:0 1px 4px rgba(0,0,0,.18);opacity:0;transition:opacity .2s}
+.lock-hint.is-on{opacity:1}
+
+/* 멈춤: 움직임도 함께 선다 */
+#app.is-paused .layers .layer *{animation-play-state:paused!important}
+
+#splash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px}
+#splash i{width:22px;height:22px;border-radius:50%;background:#F4B52E;animation:splash 1.2s ease-in-out infinite}
+#splash i:nth-child(2){animation-delay:.2s;background:#D9482B}
+#splash i:nth-child(3){animation-delay:.4s;background:#5FA04E}
+@keyframes splash{0%,100%{transform:none;opacity:.45}50%{transform:translateY(-10px);opacity:1}}
+#boot-fail{position:fixed;inset:0;margin:auto;width:200px;height:200px;padding:0;border:0;background:none;z-index:9;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){#splash i{animation:none}.layer{transition-duration:.15s}}
+
+/* 제목 글꼴(보호자 화면). 줄인 글꼴이라 assets/fonts/chars.txt 에 있는 글자만 쓴다 */
+@font-face{font-family:"Jua";src:url("../assets/fonts/jua-subset.woff2") format("woff2");font-weight:400;font-display:swap}
+.jua{font-family:"Jua",-apple-system,"Apple SD Gothic Neo",sans-serif;font-weight:400}
