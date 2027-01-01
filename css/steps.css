@@ -23,6 +23,8 @@
 .st-food.is-flying{z-index:6;will-change:transform}
 .st-prep .st-art{z-index:2}
 
+.st-bit{position:absolute;z-index:5;border-radius:46% 54% 60% 40%;border:2.5px solid #3A2540;pointer-events:none;will-change:transform}
+
 /* ② 소스 */
 .st-sauce-pic{position:absolute;left:8.2524%;top:8.2524%;width:83.4952%;height:83.4952%}
 .st-bear>div{width:100%;height:100%;transform-origin:50% 100%}
@@ -39,6 +41,8 @@
 .st-ghost{z-index:20;left:calc(var(--s)*-.5);top:calc(var(--s)*-.5);width:var(--s);height:var(--s);will-change:transform;filter:drop-shadow(0 10px 5px rgba(58,37,64,.22))}
 .st-topping>:is([data-hit^="tray-"],[data-hit="bell"])::after{content:"";position:absolute;inset:-4px} /* 쟁반 사이 틈도 가까운 쟁반이 받는다 */
 .hit.is-out .a-item{opacity:.28}
+
+.st-peek{position:absolute;pointer-events:none;transform-origin:50% 70%}
 
 /* ④ 굽기 */
 .st-shade{border-radius:50%;background:#A5C5D1}
@@ -64,6 +68,18 @@
 .st-bubbles i{position:absolute;width:9%;aspect-ratio:1;margin:-3% 0 0 -4.5%;border-radius:50%;background:#FFE9A6;border:2px solid #E8A336;transform:scale(0)}
 .st-bubbles i.is-sauce{background:#E0603F;border-color:#A93319;width:6%}
 .is-hot .st-bubbles i{animation:st-bub 1.25s ease-out var(--d) infinite}
+/* 케이크: 틀 위로 폭신하게 부풀어 오른다. 반죽 방울은 굳기 전까지만 */
+.st-pie.is-rising>.st-fill+.st-fill{transform-origin:50% 88%;transform:translateY(-11%)}
+.is-hot .st-pie.is-rising>.st-browning{animation:st-brown 5s ease-in-out .4s both,st-rise 5.6s ease-in-out .4s both}
+.st-bubbles i.is-batter{width:6%;background:#FFF3CF;border-color:#D9A24E}
+.is-hot .st-bubbles i.is-batter{animation-iteration-count:3}
+@keyframes st-rise{0%{transform:scale(.9)}30%{transform:translateY(-3%) scale(.95,1)}38%{transform:translateY(-2%) scale(.97,.95)}62%{transform:translateY(-8%) scale(.98,1.05)}70%{transform:translateY(-7%) scale(1,.99)}90%{transform:translateY(-13%) scale(1,1.07)}100%{transform:translateY(-11%)}}
+/* 기다리는 동안 떠다니는 방울 */
+.st-dream{position:absolute;z-index:14;cursor:pointer;touch-action:none}
+.st-dream *{pointer-events:none}
+.st-float{animation:st-float 2.6s ease-in-out infinite}
+.st-dream+.st-dream .st-float{animation-delay:-1.3s}
+@keyframes st-float{0%,100%{transform:translate(-3%,3%) rotate(-5deg)}50%{transform:translate(4%,-6%) rotate(6deg)}}
 @keyframes st-steam{0%{transform:translateY(16%) scaleY(.6);opacity:0}35%{opacity:.95}100%{transform:translateY(-34%) scaleY(1.1);opacity:0}}
 @keyframes st-brown{from{opacity:0}to{opacity:1}}
 @keyframes st-bub{0%{transform:scale(0);opacity:1}62%{transform:scale(1) translateY(-14%);opacity:1}78%{transform:scale(1.35) translateY(-20%);opacity:0}100%{transform:scale(0);opacity:0}}
@@ -74,6 +90,8 @@
 .st-friend:is([data-seat="0"],[data-seat="1"]){transform-origin:50% 100%}
 .st-friend:is([data-seat="2"],[data-seat="3"]){transform-origin:50% 0}
 .st-friend:is(.is-near,.is-big){transform:scale(1.12)}
+/* 낮은 가로 창: 아랫줄이 커지면 화면 밑으로 잘린다 */
+@media (orientation:landscape) and (max-height:520px){.st-friend:is([data-seat="2"],[data-seat="3"]):is(.is-near,.is-big){transform:scale(1.02)}}
 .st-friend .a-mouth{transition:transform .16s ease-out}
 .st-friend.is-near .a-mouth{transform:scale(1.3,1.5)} /* 조각이 오면 입을 크게 벌린다 */
 .st-friend .a-held{display:none} /* 든 조각은 .st-held 가 입마다 따로 그린다 */
@@ -96,6 +114,8 @@
 /* 동작 줄이기: 되풀이되는 큰 움직임을 끈다 */
 .reduce-motion :is(.st-friend,.st-pizza,.st-press,.st-spoon){transition-duration:.01s}
 .reduce-motion .st-bubbles i{animation:none!important;transform:scale(.8)}
+.reduce-motion .st-float{animation:none!important}
+.reduce-motion .is-hot .st-pie.is-rising>.st-browning{animation:st-brown 5s ease-in-out .4s both}
 .reduce-motion .st-steam{animation:none!important;transform:none}
 .reduce-motion .is-ready .st-steam:not([data-at]),.reduce-motion .is-served .st-steam[data-at=bear]{opacity:.9}
 .reduce-motion .st-friend.is-puffy .a-cheeks{animation:none!important}

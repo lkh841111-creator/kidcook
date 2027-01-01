@@ -2,6 +2,7 @@
 // config 약속 (flow.js 가 넘겨줌):
 //  guide  {}                     확인 → ctx.done()
 //  title  {}                     시작 톡(뗄 때) → ctx.done()
+//  select { recipes }            요리 카드 톡(뗄 때) → ctx.done(요리 id)
 //  finish {}                     5초 뒤 flow 가 넘긴다 (화면이 done 을 부르지 않아도 됨)
 //  rest   { unlocked:boolean }   보호자 확인 뒤 같은 화면을 { unlocked:true } 로 다시 연다.
 //                                두 버튼 → ctx.done('more') / ctx.done('end')
@@ -11,6 +12,7 @@
 //  small  {}                     화면 부족. 창이 넉넉해지면 flow 가 치운다.
 const LOADERS = {
   guide: () => import('./guide.js'),
+  select: () => import('./select.js'),
   title: () => import('./title.js'),
   finish: () => import('./finish.js'),
   rest: () => import('./rest.js'),

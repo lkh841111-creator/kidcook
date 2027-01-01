@@ -1,4 +1,4 @@
-// ⑤ 먹이기: 피자 네 조각을 톡 하거나 끌어서 친구들에게 나눠 준다.
+// 먹이기: 피자·케이크 네 조각이나 주스 네 컵을 톡 하거나 끌어서 친구들에게 나눠 준다.
 import { centerOf, createKit, dishItems, dishInner, dist, heldAt } from './dishView.js';
 
 const FLY_MS = 420, SHARE_MS = 450, LIFT = 40;
@@ -7,7 +7,7 @@ const BITE_Y = [0, 30, 54, 76];                 // 한 입마다 조각이 사�
 const LEAVE_MS = 1200;                          // 다 먹은 뒤의 여운
 const QUEUE_MS = 350;                           // 빠르게 톡 한 조각들이 날아가는 간격
 const CARRY_K = 1.06, NEAR_K = 0.55;            // 끄는 조각의 크기: 손에 들었을 때, 친구 앞에서
-const NAMES = { rabbit: '토끼', cat: '고양이', dog: '강아지', bear: '곰' };
+const NAMES = { rabbit: '토끼', cat: '고양이', dog: '강아지', bear: '곰', pig: '돼지', panda: '판다' };
 
 /** 이 조각(0 좌상 1 우상 2 좌하 3 우하)에 놓인 토핑. 종류가 다른 것을 앞에 둔다 */
 export function toppingsIn(items, q) {
@@ -30,26 +30,35 @@ export function create(ctx, config) {
   const { art, audio, clock, input } = ctx;
   const N = config.portions, guests = config.guests, things = dishItems(ctx.dish);
   const left = Array(N).fill(true), got = guests.map(() => 0), eating = guests.map(() => 0);
-  const meals = Array.from({ length: N }, (_, q) => toppingsIn(things, q));
+  const meals = Array.from({ length: N }, (_, q) => (config.portion === 'cup' ? ctx.dish.cups?.[q] ?? { color: ctx.dish.juice, garnish: null } : toppingsIn(things, q)));
+  const base = ctx.dish.base, isCup = config.portion === 'cup', isCake = base === 'cake';
+  const cups = isCup ? (ctx.dish.cups ?? Array.from({ length: N }, () => ({ color: ctx.dish.juice ?? '#FA9C58', garnish: null }))) : [];
+  const cream = ctx.dish.layers.find((l) => l.kind === 'fill')?.color;
+  const WHAT = isCup ? '주스 한 컵' : isCake ? '케이크 한 조각' : '피자 한 조각';
+  const DOTS = isCake ? [cream ?? '#FFF6EA', '#F2C879', '#FFD766'] : ['#DD9641', '#D9482B', '#FFD766'];
+  /** 손에 든 것. n: 먹은 입 수 */
+  const holding = (meal, n = 0) => (isCup ? art.heldCup({ ...meal, level: 1 - n / 3 }) : isCake ? art.heldCake(meal, { color: cream }) : art.heldSlice(meal));
+  const has = (meal, id) => !isCup && meal.includes(id);
   let kit, root, tables, friends = [], slices = [], sent = 0, eaten = 0, firstSaid = false, over = false, aimed = -1, nextFly = 0, carried = null;
 
   // 조각 그림의 무게중심(칸 대비). 모서리가 칸의 안쪽을 향한다
-  const mass = (q, r) => ({ x: r.x + r.w * (q % 2 ? 0.42 : 0.58), y: r.y + r.h * (q < 2 ? 0.58 : 0.42) });
+  const mass = (q, r) => (isCup ? centerOf(r) : { x: r.x + r.w * (q % 2 ? 0.42 : 0.58), y: r.y + r.h * (q < 2 ? 0.58 : 0.42) });
   const mouth = (i) => { const r = ctx.rects.friends[i]; return { x: r.x + r.w * 0.5, y: r.y + r.h * 0.78 }; };
 
-  function drawFriend(i, mode, meal = []) {
+  function drawFriend(i, mode, meal = null) {
     const f = friends[i], kind = guests[i], [face, held] = f.children;
     f.dataset.mood = mode;
-    face.className = 'st-fill ' + (mode === 'eat' ? 'an-chew' + (meal.includes('mushroom') ? ' is-puffy' : '') + (meal.includes('paprika') ? ' is-crispy' : '') : 'an-breathe');
-    face.innerHTML = art.wrap(art.friend(kind, mode === 'eat' ? 'eat' : 'happy', { crumbs: got[i] > 0 }), art.VB.friend);
+    face.className = 'st-fill ' + (mode === 'eat' ? 'an-chew' + (has(meal, 'mushroom') || has(meal, 'broccoli') ? ' is-puffy' : '') + (has(meal, 'paprika') || has(meal, 'corn') ? ' is-crispy' : '') : 'an-breathe');
+    face.innerHTML = art.wrap(art.friend(kind, mode === 'eat' ? 'eat' : mode === 'full' ? 'yum' : mode === 'wow' ? 'wow' : 'happy', { crumbs: got[i] > 0 && !isCup }), art.VB.friend);
     held.innerHTML = mode === 'eat' ? art.wrap(bitten(kind, meal, 0), art.VB.friend) : '';
   }
   /** 두 손에 든 조각. n 입 베어 먹은 만큼 뾰족한 쪽부터 사라지고 남은 쪽이 입으로 올라온다 */
   function bitten(kind, meal, n) {
     const cut = BITE_Y[n], hw = cut * 0.8 + 16, up = cut * 0.78, id = art.uid('bt'), w = (hw * 2) / 3;
     const teeth = [0, 1, 2].map((k) => `Q${(-hw + w * (k + 0.5)).toFixed(1)},${cut + 17} ${(-hw + w * (k + 1)).toFixed(1)},${cut}`).join(' ');
-    const slice = !n ? art.heldSlice(meal) : `<clipPath id="${id}"><path d="M-110,${cut} H${-hw} ${teeth} H110 V140 H-110 Z"/></clipPath><g clip-path="url(#${id})">${art.heldSlice(meal)}<path d="M${-hw},${cut} ${teeth}" fill="none" stroke="${art.INK}" stroke-width="11"/><path d="M${-hw},${cut + 6} ${teeth.replace(/,(\d+)/g, (_, y) => ',' + (+y + 6))}" fill="none" stroke="${art.C.dough}" stroke-width="6"/></g>`;
-    const string = meal.includes('cheese') && n < 3 ? art.cheeseString(47, 70 - up + cut) : '';
+    if (isCup) return art.G(art.G(holding(meal, n), 0, 28 - n * 3) + [-1, 1].map((s) => art.G(art.paw(kind, 0.95), s * 50, 102 - n * 3)).join(''), 150, 168, 0.92);
+    const slice = !n ? holding(meal) : `<clipPath id="${id}"><path d="M-110,${cut} H${-hw} ${teeth} H110 V140 H-110 Z"/></clipPath><g clip-path="url(#${id})">${holding(meal)}<path d="M${-hw},${cut} ${teeth}" fill="none" stroke="${art.INK}" stroke-width="11"/><path d="M${-hw},${cut + 6} ${teeth.replace(/,(\d+)/g, (_, y) => ',' + (+y + 6))}" fill="none" stroke="${isCake ? '#FFE3A0' : art.C.dough}" stroke-width="6"/></g>`;
+    const string = has(meal, 'cheese') && n < 3 ? art.cheeseString(47, 70 - up + cut) : '';
     return art.G(art.G(slice, 0, 56 - up) + string + [-1, 1].map((s) => art.G(art.paw(kind, 0.95), s * 67, 114 - up)).join(''), 150, 168, 0.92);
   }
 
@@ -93,7 +102,7 @@ export function create(ctx, config) {
     f.classList.add('is-big');
     drawFriend(i, 'eat', meal);
     audio.sfx('soft', { gain: 0.5 });
-    if (!firstSaid) { firstSaid = true; clock.after(250, () => audio.voice(config.voice?.first)); }
+    if (!firstSaid) { firstSaid = true; Promise.all([audio.voiceIdle(), clock.wait(250)]).then(() => { if (!over) audio.voice(config.voice?.first); }); }
     BITES.forEach((at, n) => clock.after(at, () => {
       if (mark !== eating[i]) return;
       const held = f.children[1], m = mouth(i), s = ctx.rects.friends[i].w;
@@ -101,13 +110,13 @@ export function create(ctx, config) {
       kit.anim(held, [{ transform: 'translateY(6%)' }, { transform: 'translateY(-2.5%)', offset: 0.5 }, { transform: 'none' }], { duration: 260 });
       kit.anim(f.children[0], [{ transform: 'none' }, { transform: 'translateY(2.5%) scale(1.03,.97)', offset: 0.4 }, { transform: 'none' }], { duration: 260 });
       audio.sfx(config.sfx, { pitch: 0.9 + i * 0.09 + n * 0.05 });
-      if (meal.includes('paprika')) audio.sfx('crunch', { gain: 0.8 - n * 0.15 });
-      if (meal.includes('mushroom')) clock.after(140, () => audio.sfx('soft', { gain: 0.7 }));
-      if (meal.includes('cheese') && n === 1) clock.after(160, () => audio.sfx('boing', { gain: 0.4, pitch: 1.3 }));
-      kit.burst(m.x, m.y - s * 0.12, ['#DD9641', '#D9482B', '#FFD766'], { n: 6, r: s * 0.36, size: Math.max(7, s * 0.05) });
+      if (has(meal, 'paprika') || has(meal, 'corn')) audio.sfx('crunch', { gain: 0.8 - n * 0.15 });
+      if (has(meal, 'mushroom') || has(meal, 'broccoli')) clock.after(140, () => audio.sfx('soft', { gain: 0.7 }));
+      if (has(meal, 'cheese') && n === 1) clock.after(160, () => audio.sfx('boing', { gain: 0.4, pitch: 1.3 }));
+      kit.burst(m.x, m.y - s * 0.12, isCup ? [meal.color ?? '#FA9C58', '#FFFDF8'] : DOTS, { n: 6, r: s * 0.36, size: Math.max(7, s * 0.05) });
     }));
     clock.after(EAT_MS, () => {
-      if (mark === eating[i]) { f.classList.remove('is-big'); drawFriend(i, 'full'); }
+      if (mark === eating[i]) { f.classList.remove('is-big'); drawFriend(i, 'full'); kit.hop(f, 0.5); audio.sfx('giggle', { gain: 0.5, pitch: 0.9 + i * 0.1 }); }
       then();
     });
   }
@@ -122,7 +131,7 @@ export function create(ctx, config) {
     hungry.forEach((i, n) => clock.after(n * 650, () => {
       const from = nearest(givers, centerOf(ctx.rects.friends[i]), ctx.rects.friends), a = mouth(from), b = mouth(i), s = ctx.rects.friends[i].w * 0.5;
       const meal = meals[(from + i) % N];
-      const gift = kit.el('st-gift', root, art.wrap(art.heldSlice(meal), art.VB.heldSlice));
+      const gift = kit.el('st-gift', root, art.wrap(holding(meal), isCup || isCake ? '-90 -25 180 155' : art.VB.heldSlice));
       kit.box(gift, { x: b.x - s / 2, y: b.y - s / 3, w: s, h: (s * 2) / 3 });
       kit.anim(gift, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(.8)` }, { transform: `translate(${(a.x - b.x) / 2}px,${(a.y - b.y) / 2 - 24}px) scale(1.1)`, offset: 0.5 }, { transform: 'none' }], { duration: SHARE_MS, easing: 'ease-in-out', fade: true });
       kit.hop(friends[from], 0.7);
@@ -135,6 +144,7 @@ export function create(ctx, config) {
     over = true;
     root.dataset.state = 'done';
     audio.sfx('tada', { gain: 0.8 });
+    clock.after(250, () => audio.sfx('cheer', { gain: 0.6 }));
     friends.forEach((f, i) => clock.after(i * 70, () => kit.hop(f, 0.9))); // 모두 함께 폴짝
     clock.after(LEAVE_MS, () => ctx.done());
   }
@@ -143,9 +153,9 @@ export function create(ctx, config) {
     if (over) return;
     if (!got[i]) { const q = pickSlice(left, centerOf(ctx.rects.friends[i]), ctx.rects.slices); if (q >= 0) { kit.squash(friends[i]); send(q, i); return; } }
     kit.hop(friends[i], 0.5);
-    audio.sfx('soft', { pitch: 1 + i * 0.12 });
+    audio.sfx(got[i] ? 'giggle' : 'soft', { pitch: 1 + i * 0.12, gain: 0.7 });
   }
-  const aim = (i) => { if (i === aimed) return; friends[aimed]?.classList.remove('is-near'); aimed = i; friends[i]?.classList.add('is-near'); };
+  const aim = (i) => { if (i === aimed) return; friends[aimed]?.classList.remove('is-near'); if (friends[aimed]?.dataset.mood === 'wow') drawFriend(aimed, got[aimed] ? 'full' : 'wait'); aimed = i; friends[i]?.classList.add('is-near'); if (friends[i] && friends[i].dataset.mood !== 'eat') drawFriend(i, 'wow'); };
   function dragSlice(q) {
     const piece = () => slices[q].lastElementChild;
     // 조각 가운데는 손가락 위 40px. 친구에 가까울수록 작아지고 얼굴 아래(입 앞)로 끌려가 얼굴을 가리지 않는다
@@ -180,9 +190,10 @@ export function create(ctx, config) {
 
   // 곰이 들고 있던 피자가 내려앉으며 네 조각으로 벌어진다
   function cutIn(piece, q) {
+    if (isCup) { kit.anim(piece, [{ transform: 'translateY(30%) scale(.6)' }, { transform: 'translateY(-6%) scale(1.06)', offset: 0.65 }, { transform: 'none' }], { duration: 420, delay: 120 + q * 90, fill: 'backwards', fade: true }); return; }
     const r = ctx.rects.slices[q], bear = ctx.layout?.bake?.bear, a = mass(q, r), sx = q % 2 ? 1 : -1, sy = q < 2 ? -1 : 1, u = r.w / 242;
     const spread = { transform: `translate(${sx * 3}%,${sy * 3}%)`, offset: 0.8 }, rest = { transform: 'none' };
-    if (!bear) { kit.anim(piece, [{ transform: `translate(${-sx * 7}%,${-sy * 7}%)` }, spread, rest], { duration: 420, delay: 260, fill: 'backwards' }); return; }
+    if (!bear || isCake) { kit.anim(piece, [{ transform: `translate(${-sx * 7}%,${-sy * 7}%)` }, spread, rest], { duration: 420, delay: 260, fill: 'backwards' }); return; }
     // 조각의 무게중심은 피자 가운데에서 이만큼 떨어져 있다
     const h = heldAt(bear, ctx.H > ctx.W), gx = (q % 2 ? 0.42 * 242 - 18 : 0.58 * 242 - 224), gy = (q < 2 ? 0.58 * 242 - 224 : 0.42 * 242 - 18);
     const from = `translate(${h.x + (gx * h.rx) / 200 - a.x}px,${h.y + (gy * h.ry) / 200 - a.y}px) scale(${h.rx / 200 / u},${h.ry / 200 / u})`;
@@ -195,7 +206,7 @@ export function create(ctx, config) {
   }
   const background = () => {
     const f = ctx.rects.friends[2], tall = ctx.H > ctx.W;
-    ctx.setBackground((w, h, safe) => art.room(w, h, { scene: 'share', counterY: tall ? Math.min(h - 20, Math.round((safe?.t ?? 0) + f.y + f.h * 0.865)) : undefined }));
+    ctx.setBackground((w, h, safe) => art.room(w, h, { weather: ctx.weather, scene: 'share', counterY: tall ? Math.min(h - 20, Math.round((safe?.t ?? 0) + f.y + f.h * 0.865)) : undefined }));
   };
 
   return {
@@ -213,12 +224,12 @@ export function create(ctx, config) {
         input.tapTarget(b, { onTap: () => tapFriend(i) });
         return b;
       });
-      const pic = dishInner(ctx.dish, { baked: true });
+      const pic = isCup ? '' : dishInner(ctx.dish, { baked: true });
       slices = Array.from({ length: N }, (_, q) => {
-        const b = kit.button('slice-' + q, '피자 한 조각 나눠 주기');
+        const b = kit.button('slice-' + q, `${WHAT} 나눠 주기`);
         b.classList.add('st-slice');
-        kit.el('st-fill st-crumbs', b, art.wrap(art.crumbs(), art.VB.crumbs));
-        kit.el('st-fill st-piece', b, art.wrap(`<path d="${art.wedge(q)}" fill="${art.C.counter2}" transform="translate(0 8)"/>` + art.slice(q, pic), art.VB.slice[q]));
+        kit.el('st-fill st-crumbs', b, isCup ? '' : art.wrap(art.crumbs(), art.VB.crumbs));
+        kit.el('st-fill st-piece', b, isCup ? art.wrap(art.cup({ level: 1, ...cups[q], straw: true }), art.VB.cup) : art.wrap(`<path d="${art.wedge(q)}" fill="${art.C.counter2}" transform="translate(0 8)"/>` + art.slice(q, pic), art.VB.slice[q]));
         const m = mass(q, { x: 0, y: 0, w: 100, h: 100 });
         b.lastElementChild.style.transformOrigin = `${m.x}% ${m.y}%`;
         input.dragTarget(b, dragSlice(q));

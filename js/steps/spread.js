@@ -1,6 +1,7 @@
-// ② 소스: 도우를 톡톡 찍거나 쓱쓱 문지른다.
+// ② 소스(피자)와 크림(케이크): 톡톡 찍거나 쓱쓱 문지른다.
 // 덮인 정도는 40×40 격자로 세고, 그림은 canvas 두 장(진한 테두리, 소스)에 찍어 나간다.
-import { createKit, easeOut, setLayer } from './dishView.js';
+import { createKit, easeOut, heldAt, setLayer } from './dishView.js';
+import { lerpColor } from './kit2.js';
 
 const R_SAUCE = 163;          // 소스 반지름(도우 반지름 200)
 const VIEW = 172;             // canvas 가 맡는 반쪽 폭
@@ -8,7 +9,10 @@ const RUB_R = 36;             // 문지르는 굵기의 반
 const RUB_GAIN = 0.07;        // 1초를 문질러도 이만큼 못 덮으면 빈 곳으로 흐른다
 const FLOW_R = 50;            // 빈 곳으로 흘러가는 자국
 const EDGE = 5;               // 진한 테두리 두께
-const REST_MS = 1500, PLAY_MAX = 15000;
+const REST_MS = 1500, PLAY_MAX = 5000;
+
+/** 회오리 결: 가운데에서 바깥으로 도는 점들(-1~1 반지름 비율) */
+export const spiral = (turn = 0, n = 44, laps = 2.3) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = turn + t * laps * Math.PI * 2; return { x: Math.cos(a) * t, y: Math.sin(a) * t }; });
 
 /** 덮임 격자(화면 없음). 좌표는 도우 중심 0,0, 반지름 200. */
 export function createCoverage({ n = 40, radius = R_SAUCE } = {}) {
@@ -68,6 +72,12 @@ export function createCoverage({ n = 40, radius = R_SAUCE } = {}) {
 export function create(ctx, config) {
   const { art, audio, clock, input } = ctx;
   const cov = createCoverage(), tapR = config.tapBrush * 200;
+  const cake = ctx.dish.base === 'cake';
+  const ink = { // 색은 데이터에서. 피자는 그림의 소스 색을 쓴다
+    edge: config.edge ?? '#B93820', shine: config.shine ?? art.C.sauceL,
+    swirl: cake ? lerpColor(config.color, config.edge ?? '#8A5638', 0.55) : art.C.sauceL, // 흰 크림에서도 저은 결이 보이게
+  };
+  const DROPS = [config.color, ink.shine, cake ? '#FFFDF8' : config.color];
   let kit, root, dough, bear, spoon, dark, light, dctx, lctx, k = 1, shape = null, shine = null;
   let jobs = [], raf = 0, rub = null, full = false, fullAt = 0, lastTouch = 0, over = false, lastBear = 0, lastSwish = 0;
   let spoonAt = { x: 62, y: 20 };
@@ -86,7 +96,7 @@ export function create(ctx, config) {
     const g = pic.getContext('2d');
     g.setTransform(k, 0, 0, k, px / 2, px / 2);
     g.fillStyle = config.color; g.fillRect(-VIEW, -VIEW, VIEW * 2, VIEW * 2);
-    g.strokeStyle = art.C.sauceL; g.lineWidth = 10; g.lineCap = 'round';
+    g.strokeStyle = ink.shine; g.lineWidth = cake ? 12 : 10; g.lineCap = 'round';
     if (shine) g.stroke(shine);
     [dark, light].forEach((c, i) => {
       c.width = c.height = px;
@@ -96,7 +106,7 @@ export function create(ctx, config) {
       if (shape) x.clip(shape);
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.lineCap = x.lineJoin = 'round';
-      if (i) { lctx = x; x.fillStyle = x.strokeStyle = x.createPattern(pic, 'no-repeat'); } else { dctx = x; x.fillStyle = x.strokeStyle = '#B93820'; }
+      if (i) { lctx = x; x.fillStyle = x.strokeStyle = x.createPattern(pic, 'no-repeat'); } else { dctx = x; x.fillStyle = x.strokeStyle = ink.edge; }
     });
     if (keep) for (const o of keep) o.width = 0;
   }
@@ -124,7 +134,17 @@ export function create(ctx, config) {
       const q = kit.calm ? 1 : Math.min(1, (t - j.t0) / j.ms);
       if (q <= 0) return true;
       const e = easeOut(q);
-      if (j.from) { // 흘러가는 줄기
+      if (j.spiral) { // 바탕을 고르게 지우고 결을 처음부터 이만큼 그린다
+        stamp(j.x, j.y, j.r + 12, j.seed, 0.5);
+        lctx.save();
+        for (const [style, w] of [[ink.edge, 15], [ink.swirl, 10]]) {
+          lctx.strokeStyle = style; lctx.lineWidth = w * k;
+          lctx.beginPath();
+          j.spiral.slice(0, 2 + Math.round((j.spiral.length - 2) * e)).forEach((p, i) => lctx[i ? 'lineTo' : 'moveTo'](px(j.x + p.x * j.r), px(j.y + p.y * j.r)));
+          lctx.stroke();
+        }
+        lctx.restore();
+      } else if (j.from) { // 흘러가는 줄기
         const h = Math.min(1, e * 1.5), p = { x: j.from.x + (j.x - j.from.x) * h, y: j.from.y + (j.y - j.from.y) * h };
         stroke(j.from, p, j.r * 0.5);
         if (h >= 1) stamp(j.x, j.y, j.r * Math.max(0.5, e), j.seed);
@@ -153,14 +173,24 @@ export function create(ctx, config) {
   function tapAt(u, by = 'child') {
     if (over) return;
     lastTouch = clock.now();
-    audio.sfx(config.sfx, { pitch: 0.95 + Math.random() * 0.25 });
+    audio.sfx(config.sfx, { pitch: 0.9 + cov.ratio * 0.4 + Math.random() * 0.06 }); // 채워질수록 높아진다
     audio.sfx('soft', { gain: 0.5 });
     moveSpoon(u, true);
     kit.squash(dough.firstElementChild);
     cheer();
-    if (full) { swirl(u, { x: u.x + 26, y: u.y - 14 }); return; }
+    if (full) { // 다 바른 뒤의 톡: 그 자리에서 큰 회오리가 빙글 돈다
+      const l = Math.hypot(u.x, u.y), f = Math.min(1, 62 / (l || 1)), d = ctx.rects.dough, s = d.w / 412, c = { x: u.x * f, y: u.y * f };
+      const line = spiral(Math.random() * 0.6 - 0.4 - 2.3 * Math.PI * 2), end = line.at(-1); // 늘 오른쪽에서 끝나 손잡이(오른쪽 위)가 회오리와 곰을 가리지 않는다
+      job({ ...c, r: 96, ms: 520, spiral: line });
+      moveSpoon({ x: c.x + end.x * 104, y: c.y + end.y * 104 }, true); // 숟가락은 바깥 끝으로 비켜 회오리를 가리지 않는다
+      kit.burst(d.x + (c.x + 206) * s, d.y + (c.y + 206) * s, DROPS, { n: 9, r: 112 * s, size: Math.max(11, d.w * 0.034) });
+      audio.sfx('pop', { pitch: 1.1 + Math.random() * 0.3, gain: 0.4 });
+      return;
+    }
     const r = cov.tap(u.x, u.y, tapR, config.minGain);
     job({ x: r.at.x, y: r.at.y, r: tapR });
+    const d = ctx.rects.dough, s = d.w / 412;
+    kit.burst(d.x + (r.at.x + 206) * s, d.y + (r.at.y + 206) * s, DROPS, { n: 5, r: tapR * s * 1.15, size: Math.max(10, d.w * 0.03) });
     let from = r.at;
     r.flows.forEach((f, i) => { job({ ...f, from, wait: 90 + i * 70 }); from = i % 2 ? r.at : f; });
     gained(r.gain, by);
@@ -200,7 +230,7 @@ export function create(ctx, config) {
     }
     if (line.length < 2) return;
     lctx.save();
-    lctx.strokeStyle = art.C.sauceL; lctx.lineWidth = 9 * k;
+    lctx.strokeStyle = ink.swirl; lctx.lineWidth = 9 * k;
     lctx.beginPath();
     line.forEach((q, i) => lctx[i ? 'lineTo' : 'moveTo'](px(q.x), px(q.y)));
     lctx.stroke();
@@ -215,12 +245,12 @@ export function create(ctx, config) {
     ctx.hint.pause(true);
     kit.stopHand();
     job({ x: at.x, y: at.y, r0: 60, r: 400, ms: 620, wait: 160, wob: 0.6 });
-    setLayer(ctx.dish, { step: config.id, kind: 'fill', coverage: 1, color: config.color, bakedColor: config.bakedColor });
+    setLayer(ctx.dish, { step: config.id, kind: 'fill', coverage: 1, color: config.color, bakedColor: config.bakedColor, ...(config.shine && { shine: config.shine }) });
     clock.after(480, () => {
       audio.sfx('tada', { gain: 0.8 });
       cheer(true);
       const d = ctx.rects.dough;
-      kit.burst(d.x + d.w / 2, d.y + d.h / 2, ['#FFD54A', '#EE6A47', '#FFFDF8'], { n: 14, r: d.w * 0.46, size: 16 });
+      kit.burst(d.x + d.w / 2, d.y + d.h / 2, ['#FFD54A', cake ? config.color : '#EE6A47', '#FFFDF8'], { n: 14, r: d.w * 0.46, size: 16 });
     });
     clock.every(100, () => {
       const t = clock.now();
@@ -253,9 +283,21 @@ export function create(ctx, config) {
       kit.box(bear, r); kit.box(root.querySelector('.st-paws'), r);
     }
   }
+  const spoonArt = () => (cake ? art.spoon().replaceAll(art.C.sauceL, ink.shine).replaceAll(art.C.sauce, config.color) : art.spoon());
+  /** 앞 단계에서 이어지는 첫 움직임 */
+  function enter() {
+    const { steps } = ctx.recipe, prev = steps[steps.findIndex((s) => s.id === config.id) - 1]?.type, el = dough.firstElementChild, b = ctx.layout?.bake?.bear;
+    if (prev === 'knead') { kit.squash(el); return; }         // 같은 자리의 도우가 그대로 이어진다
+    if (prev === 'cook' && b) {                                // 곰이 들고 있던 케이크가 앞으로 나온다
+      const h = heldAt(b, ctx.H > ctx.W), d = ctx.rects.dough, k = 412 / 200 / d.w;
+      kit.anim(el, [{ transform: `translate(${h.x - d.x - d.w / 2}px,${h.y - d.y - d.h / 2}px) scale(${h.rx * k},${h.ry * k})` }, { transform: 'scale(1.03)', offset: 0.75 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)' });
+      return;
+    }
+    kit.anim(el, [{ transform: 'scale(.86)' }, { transform: 'scale(1.03)', offset: 0.6 }, { transform: 'none' }], { duration: 420 });
+  }
   const background = () => {
     const d = ctx.rects.dough, tall = ctx.H > ctx.W;
-    ctx.setBackground((w, h, safe) => art.room(w, h, { scene: 'sauce', counterY: tall ? Math.min(h - 20, Math.round((safe?.t ?? 0) + d.y + 1)) : undefined }));
+    ctx.setBackground((w, h, safe) => art.room(w, h, { weather: ctx.weather, scene: 'sauce', counterY: tall ? Math.min(h - 20, Math.round((safe?.t ?? 0) + d.y + 1)) : undefined }));
   };
 
   return {
@@ -264,13 +306,13 @@ export function create(ctx, config) {
       root.classList.add('st', 'st-sauce');
       Object.assign(root.dataset, { screen: config.id, state: 'open' });
       kit = createKit(ctx, root);
-      const paths = [...art.sauceFull({ color: config.color }).matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
+      const paths = [...(cake ? art.creamFull({ color: config.color, shine: ink.shine }) : art.sauceFull({ color: config.color })).matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
       [shape, shine] = paths;
-      dough = kit.button('dough', '도우에 소스 바르기');
-      const skin = kit.el('st-fill', dough, `<div class="st-shadow"></div>${art.wrap(art.dough(), art.VB.pizza)}`);
+      dough = kit.button('dough', cake ? '케이크에 크림 바르기' : '도우에 소스 바르기');
+      const skin = kit.el('st-fill', dough, `<div class="st-shadow"></div>${art.wrap(cake ? art.cakeBase({ baked: true }) : art.dough(), art.VB.pizza)}`);
       dark = kit.el('st-sauce-pic', skin, '', 'canvas'); light = kit.el('st-sauce-pic', skin, '', 'canvas');
       dark.width = light.width = 1;
-      spoon = kit.el('st-spoon', root, art.wrap(art.spoon(), art.VB.spoon));
+      spoon = kit.el('st-spoon', root, art.wrap(spoonArt(), art.VB.spoon));
       input.rubTarget(dough, {
         onDown: (p) => { const u = toUnit(p); rub = { at: u, gain: 0, since: clock.now(), path: 0 }; tapAt(u); },
         onMove: (p) => { if (rub && !over) rubTo(toUnit(p)); },
@@ -278,7 +320,7 @@ export function create(ctx, config) {
         onTap: (p) => tapAt(toUnit(p)),
       });
       this.resize();
-      kit.anim(dough.firstElementChild, [{ transform: 'scale(.86)' }, { transform: 'scale(1.03)', offset: 0.6 }, { transform: 'none' }], { duration: 420 });
+      enter();
     },
     resize() {
       kit.box(dough, ctx.rects.dough);

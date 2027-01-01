@@ -1,14 +1,24 @@
-// ③ 토핑: 쟁반을 톡 하면 빈자리로 날아가고, 끌면 놓은 자리에 올라간다. 곰 종을 톡 하면 끝.
+// ③ 토핑(피자)과 꾸미기(케이크): 쟁반을 톡 하면 빈자리로 날아가고, 끌면 놓은 자리에 올라간다. 곰 종을 톡 하면 끝.
 import { TOP_SIZE, centerOf, createKit, dist, renderDish, setLayer } from './dishView.js';
+import { dotsOf, extend, NAMES as FOODS } from './kit2.js';
+import { stepRects } from './registry.js';
 
 const BELL_WAIT = 1500;  // 마지막 토핑 뒤 종을 받지 않는 시간
 const FLY_MS = 360, LIFT = 40, R_MAX = 0.67;
 const BOX = (TOP_SIZE * 140) / 412;            // 토핑 상자의 피자 상자 대비 크기
-const NAMES = { cheese: '치즈', mushroom: '버섯', paprika: '파프리카' };
-const COLORS = { cheese: ['#FFCB3D', '#FFE58A'], mushroom: ['#FFF0D6', '#C08A60'], paprika: ['#A9DB79', '#5BA552'] };
+const NAMES = { ...FOODS, cheese: '치즈', star: '별 쿠키' };
+const COLORS = { cheese: ['#FFCB3D', '#FFE58A'], mushroom: ['#FFF0D6', '#C08A60'], star: ['#FFD54A', '#FFF3BE'] };
+const colorsOf = (id) => COLORS[id] ?? dotsOf(id);
 const TUNE = [1, 1.125, 1.25, 1.5, 1.667];     // 올릴 때마다 한 음씩(도레미솔라)
 
 export const bellState = (n, next) => (n < next.enableAt ? 'dim' : n < next.glowAt ? 'on' : 'glow');
+/** 바로 앞 단계에서 요리가 놓여 있던 자리(둥근 것이 없던 단계면 undefined) */
+export function cameFrom(ctx, config) {
+  const { steps = [] } = ctx.recipe ?? {}, prev = steps[steps.findIndex((s) => s.id === config.id) - 1], r = prev && ctx.layout?.[stepRects(prev.type)];
+  return r?.dough ?? r?.pizza;
+}
+/** 다섯 개마다 작은 기쁨: 친구가 내다보기와 반짝임이 번갈아 */
+export const treatAt = (n) => (n && n % 5 === 0 ? (n % 10 ? 'peek' : 'shine') : null);
 /** 피자 밖이면 가장 가까운 안쪽 자리로 */
 export function clampSpot(x, y, max = R_MAX) {
   const d = Math.hypot(x, y);
@@ -42,7 +52,8 @@ export function create(ctx, config) {
   const { art, audio, clock, input } = ctx;
   const { next, max } = config;
   const items = [], els = [];
-  let kit, root, pizza, base, tops, bell, bellArt, trays = [], ghost = null, state = '', lastPut = -1e9, saidNext = false, last = config.items[0], pointed = false, over = false, turn = 0;
+  const food = ctx.dish.base === 'cake' ? '케이크' : '피자';
+  let fx, peeks = 0, kit, root, pizza, base, tops, bell, bellArt, trays = [], ghost = null, state = '', lastPut = -1e9, saidNext = false, last = config.items[0], pointed = false, over = false, turn = 0;
 
   const cell = (i) => ctx.rects.tray[i];
   const bellCell = () => cell(3);
@@ -87,7 +98,9 @@ export function create(ctx, config) {
       audio.sfx(config.sfx, { pitch: TUNE[(n - 1) % 5] * (((n - 1) / 5 | 0) % 2 ? 1.5 : 1) * 0.85 });
       kit.squash(el);
       const p = toStage(t);
-      kit.burst(p.x, p.y, COLORS[id] ?? ['#fff'], { n: 6, r: ctx.rects.pizza.w * 0.12, size: 9 });
+      kit.burst(p.x, p.y, colorsOf(id), { n: 6, r: ctx.rects.pizza.w * 0.12, size: 9 });
+      const t5 = treatAt(n);
+      if (t5) clock.after(140, () => { if (!over) treat(t5); });
     });
     sync();
     if (n >= max) use(last);
@@ -95,14 +108,36 @@ export function create(ctx, config) {
     if (n >= next.glowAt && !saidNext) { saidNext = true; clock.after(ms + 150, () => { if (!over) audio.voice(config.voice?.next); }); }
     return true;
   }
+  function treat(kind) {
+    const r = ctx.rects.pizza;
+    if (kind === 'shine') { // 올린 것들이 물결처럼 들썩이고 둘레가 반짝
+      audio.sfx('sparkle', { gain: 0.6 });
+      fx.twinkles(r, 6);
+      els.forEach((e, i) => clock.after(i * 30, () => kit.hop(e, 1.2)));
+      return;
+    }
+    // 요리 뒤에서 곰과 손님이 차례로 고개를 내밀고 웃는다
+    const guests = (ctx.recipe?.steps?.find((s) => s.type === 'serve')?.guests ?? []).filter((g) => g !== 'bear');
+    const who = ['bear', ...guests][peeks++ % (1 + guests.length)], tall = ctx.H > ctx.W;
+    const w = Math.min(r.w * 0.48, 240), above = !tall && r.y > w * 0.5; // 가로 큰 창은 위가 비어 있다
+    const a = ((tall ? -24 : above ? -135 : 172) * Math.PI) / 180, R = r.w * (above ? 0.6 : 0.55), x = Math.cos(a) * R, y = Math.sin(a) * R, tilt = tall ? 20 : -14;
+    const el = kit.el('st-peek', root, art.wrap(art.head(who, 'happy'), art.VB.head)), c = centerOf(r);
+    root.prepend(el); // 요리보다 뒤
+    kit.box(el, { x: c.x + x - w / 2, y: c.y + y - w * 0.72, w, h: w * 1.12 });
+    const hide = `translate(${-x * 0.75}px,${-y * 0.75}px) rotate(0deg) scale(.8)`, show = `rotate(${tilt}deg)`;
+    el.style.transform = show;
+    kit.anim(el, [{ transform: hide }, { transform: show + ' scale(1.05)', offset: 0.18 }, { transform: show, offset: 0.26 }, { transform: `rotate(${tilt * 0.3}deg)`, offset: 0.42 }, { transform: show, offset: 0.58 }, { transform: show, offset: 0.82 }, { transform: hide }], { duration: 1350, fade: true });
+    clock.after(1340, () => el.remove());
+    audio.sfx('giggle', { gain: 0.6, pitch: who === 'bear' ? 0.9 : 1.15 });
+  }
   // 24개가 다 찼을 때: 쟁반이 살랑이고 종이 부른다
   function enough(i) {
     audio.sfx('soft');
     kit.once(trays[i].firstElementChild, 'an-shake');
     kit.hop(bell, 0.8);
   }
-  // 피자의 빈 곳을 톡 하면 올라갈 토핑. 보조기술이 읽는 이름도 함께 바꾼다
-  function use(id) { last = id; pizza.setAttribute('aria-label', items.length >= max ? '토핑이 가득한 피자' : `피자에 ${name(id)} 올리기`); }
+  // 빈 곳을 톡 하면 올라갈 토핑. 보조기술이 읽는 이름도 함께 바꾼다
+  function use(id) { last = id; pizza.setAttribute('aria-label', items.length >= max ? (food === '피자' ? '토핑이 가득한 피자' : '예쁘게 가득 꾸민 케이크') : `${food}에 ${name(id)} 올리기`); }
   /** 쟁반 i 의 토핑이 at 으로 날아간다 */
   function fromTray(i, at) {
     if (!put(config.items[i], at, centerOf(cell(i)), trayScale())) return false;
@@ -144,7 +179,7 @@ export function create(ctx, config) {
         if (!g) return;
         const c = centerOf(cell(i));
         kit.anim(trays[i].querySelector('.a-item'), [{ transform: 'scale(.6)' }, { transform: 'none' }], { duration: 220 });
-        if (p) kit.burst(c.x, c.y, COLORS[id] ?? ['#fff'], { n: 5, r: 40, size: 8 });
+        if (p) kit.burst(c.x, c.y, colorsOf(id), { n: 5, r: 40, size: 8 });
       },
     };
   }
@@ -190,7 +225,7 @@ export function create(ctx, config) {
 
   const background = () => {
     const r = ctx.rects.pizza, tall = ctx.H > ctx.W, y = r.y + r.h * (tall ? 0.545 : ctx.H > 500 ? 0.31 : 0.36);
-    ctx.setBackground((w, h, safe) => art.room(w, h, { scene: 'topping', counterY: Math.min(h - 20, Math.round((safe?.t ?? 0) + y)) }));
+    ctx.setBackground((w, h, safe) => art.room(w, h, { weather: ctx.weather, scene: 'topping', counterY: Math.min(h - 20, Math.round((safe?.t ?? 0) + y)) }));
   };
 
   return {
@@ -198,9 +233,9 @@ export function create(ctx, config) {
       root = r;
       root.classList.add('st', 'st-topping');
       root.dataset.screen = config.id;
-      kit = createKit(ctx, root);
+      kit = createKit(ctx, root); fx = extend(ctx, kit, root);
       setLayer(ctx.dish, { step: config.id, kind: 'items', items }); // 올리는 대로 요리에 담긴다
-      pizza = kit.button('pizza', '피자');
+      pizza = kit.button('pizza', food);
       pizza.classList.add('st-pizza');
       use(last);
       base = kit.el('st-fill', pizza, `<div class="st-shadow"></div>${art.wrap(renderDish({ ...ctx.dish, layers: ctx.dish.layers.filter((l) => l.step !== config.id) }), art.VB.pizza)}`);
@@ -219,8 +254,8 @@ export function create(ctx, config) {
       input.tapTarget(bell, { when: 'up', onTap: onBell });
       sync();
       this.resize();
-      // 앞 화면의 도우가 있던 자리에서 줄어들며 들어온다(다른 피자로 바뀐 느낌이 없게)
-      const a = ctx.layout?.sauce?.dough, b = ctx.rects.pizza;
+      // 앞 화면의 요리가 있던 자리에서 줄어들며 들어온다(다른 요리로 바뀐 느낌이 없게)
+      const a = cameFrom(ctx, config), b = ctx.rects.pizza;
       if (a) kit.anim(pizza, [{ transform: `translate(${centerOf(a).x - centerOf(b).x}px,${centerOf(a).y - centerOf(b).y}px) scale(${a.w / b.w})` }, { transform: 'none' }], { duration: 460, delay: 120, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
     },
     resize() {
@@ -229,6 +264,7 @@ export function create(ctx, config) {
       kit.box(bell, bellCell());
       background();
       kit.stopHand(); kit.hidePaw();
+      for (const e of root.querySelectorAll('.st-peek')) e.remove();
     },
     demo() {
       if (over) return;

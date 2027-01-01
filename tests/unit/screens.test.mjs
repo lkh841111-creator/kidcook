@@ -5,6 +5,7 @@ import { limitText } from '../../js/screens/guide.js';
 import { snoreGain } from '../../js/screens/rest.js';
 import { finishPlan } from '../../js/screens/finish.js';
 import { layout } from '../../js/core/layout.js';
+import { readFileSync } from 'node:fs';
 
 test('보호자 확인: 서로 다른 숫자 셋, 앞 문제와 자리마다 다름', () => {
   let prev = [];
@@ -24,7 +25,13 @@ test('보호자 확인: 조사', () => {
 test('관찰 요약: 최근 기록, 없는 단계는 줄표', () => {
   const steps = [{ id: 'prep' }, { id: 'sauce' }];
   assert.deepEqual(observe(steps, [{ id: 'prep', lastMs: 37600, lastAssists: 2, assists: 5 }]), [
-    { label: '준비', sec: '38', help: '2' }, { label: '소스', sec: '–', help: '–' }]);
+    { label: '썰기', sec: '38', help: '2' }, { label: '소스', sec: '–', help: '–' }]);
+});
+test('관찰 요약: 모든 요리의 모든 단계에 우리말 이름이 있다', () => {
+  for (const id of ['pizza', 'juice', 'cake']) {
+    const { steps } = JSON.parse(readFileSync(new URL(`../../data/${id}.json`, import.meta.url)));
+    for (const r of observe(steps, [])) assert.match(r.label, /^[가-힣 ]+$/, `${id} ${r.label}`);
+  }
 });
 test('상태 문구', () => {
   assert.match(offlineText({ supported: false }), /쓸 수 없/);

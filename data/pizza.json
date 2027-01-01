@@ -1,39 +1,350 @@
 {
-  "schema": 1,
-  "id": "pizza",
-  "shape": "circle",
-  "steps": [
+ "schema": 1,
+ "id": "pizza",
+ "shape": "circle",
+ "steps": [
+  {
+   "id": "pick",
+   "type": "pick",
+   "place": "garden",
+   "taps": 2,
+   "sfx": "pluck",
+   "voice": {
+    "intro": "v15",
+    "hint": "v15"
+   },
+   "items": [
+    "tomato",
+    "mushroom",
+    "paprika"
+   ]
+  },
+  {
+   "id": "wash",
+   "type": "wash",
+   "taps": 7,
+   "sfx": "bubble",
+   "voice": {
+    "intro": "v16",
+    "hint": "v16",
+    "done": "v28"
+   },
+   "items": [
+    "tomato",
+    "mushroom",
+    "paprika"
+   ]
+  },
+  {
+   "id": "prep",
+   "type": "tapPrep",
+   "effect": "split",
+   "voice": {
+    "intro": "v02",
+    "hint": "v02",
+    "done": "v03"
+   },
+   "items": [
     {
-      "id": "prep", "type": "tapPrep", "effect": "split",
-      "voice": { "intro": "v02", "hint": "v02", "done": "v03" },
-      "items": [
-        { "id": "tomato", "taps": 3, "sfx": "squish" },
-        { "id": "mushroom", "taps": 3, "sfx": "soft" },
-        { "id": "paprika", "taps": 3, "sfx": "crunch" }
-      ]
+     "id": "tomato",
+     "taps": 3,
+     "sfx": "squish"
     },
     {
-      "id": "sauce", "type": "spread", "sfx": "swish",
-      "voice": { "intro": "v04", "hint": "v04" },
-      "color": "#D9482B", "bakedColor": "#C23F25",
-      "completeAt": 0.85, "tapBrush": 0.34, "minGain": 0.107
+     "id": "mushroom",
+     "taps": 3,
+     "sfx": "soft"
     },
     {
-      "id": "topping", "type": "place", "sfx": "pop",
-      "voice": { "intro": "v05", "hint": "v05", "next": "v06" },
-      "items": ["cheese", "mushroom", "paprika"],
-      "next": { "icon": "bearBell", "enableAt": 5, "glowAt": 8 },
-      "max": 24
-    },
-    {
-      "id": "bake", "type": "cook", "tool": "oven", "seconds": 6, "sfx": "ding",
-      "voice": { "intro": "v07", "ready": "v08", "hint": "v08", "done": "v09" },
-      "hintManual": true, "outStage": "baked"
-    },
-    {
-      "id": "share", "type": "serve", "portion": "slice", "portions": 4, "sfx": "munch",
-      "voice": { "intro": "v10", "hint": "v10", "first": "v11" },
-      "guests": ["rabbit", "cat", "dog", "bear"]
+     "id": "paprika",
+     "taps": 3,
+     "sfx": "crunch"
     }
-  ]
+   ]
+  },
+  {
+   "id": "knead",
+   "type": "knead",
+   "taps": 6,
+   "sfx": "knead",
+   "voice": {
+    "intro": "v17",
+    "hint": "v17",
+    "done": "v29"
+   }
+  },
+  {
+   "id": "sauce",
+   "type": "spread",
+   "sfx": "swish",
+   "voice": {
+    "intro": "v04",
+    "hint": "v04"
+   },
+   "color": "#D9482B",
+   "bakedColor": "#C23F25",
+   "completeAt": 0.85,
+   "tapBrush": 0.34,
+   "minGain": 0.107
+  },
+  {
+   "id": "topping",
+   "type": "place",
+   "sfx": "pop",
+   "voice": {
+    "intro": "v05",
+    "hint": "v05",
+    "next": "v06"
+   },
+   "items": [
+    "cheese",
+    "mushroom",
+    "paprika"
+   ],
+   "next": {
+    "icon": "bearBell",
+    "enableAt": 5,
+    "glowAt": 8
+   },
+   "max": 24
+  },
+  {
+   "id": "bake",
+   "type": "cook",
+   "tool": "oven",
+   "seconds": 6,
+   "sfx": "ding",
+   "voice": {
+    "intro": "v07",
+    "ready": "v08",
+    "hint": "v08",
+    "done": "v09"
+   },
+   "hintManual": true,
+   "outStage": "baked",
+   "music": "bake"
+  },
+  {
+   "id": "share",
+   "type": "serve",
+   "portion": "slice",
+   "portions": 4,
+   "sfx": "munch",
+   "voice": {
+    "intro": "v10",
+    "hint": "v10",
+    "first": "v11"
+   },
+   "guests": [
+    "rabbit",
+    "cat",
+    "dog",
+    "bear"
+   ],
+   "music": "party"
+  }
+ ],
+ "base": "pizza",
+ "variants": [
+  {
+   "pick": {
+    "items": [
+     "tomato",
+     "mushroom",
+     "paprika"
+    ]
+   },
+   "wash": {
+    "items": [
+     "tomato",
+     "mushroom",
+     "paprika"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "tomato",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "mushroom",
+      "taps": 3,
+      "sfx": "soft"
+     },
+     {
+      "id": "paprika",
+      "taps": 3,
+      "sfx": "crunch"
+     }
+    ]
+   },
+   "topping": {
+    "items": [
+     "cheese",
+     "mushroom",
+     "paprika"
+    ]
+   },
+   "share": {
+    "guests": [
+     "rabbit",
+     "cat",
+     "dog",
+     "bear"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "tomato",
+     "corn",
+     "broccoli"
+    ]
+   },
+   "wash": {
+    "items": [
+     "tomato",
+     "corn",
+     "broccoli"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "tomato",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "corn",
+      "taps": 3,
+      "sfx": "crunch"
+     },
+     {
+      "id": "broccoli",
+      "taps": 3,
+      "sfx": "soft"
+     }
+    ]
+   },
+   "topping": {
+    "items": [
+     "cheese",
+     "corn",
+     "broccoli"
+    ]
+   },
+   "share": {
+    "guests": [
+     "pig",
+     "panda",
+     "rabbit",
+     "bear"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "tomato",
+     "paprika",
+     "corn"
+    ]
+   },
+   "wash": {
+    "items": [
+     "tomato",
+     "paprika",
+     "corn"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "tomato",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "paprika",
+      "taps": 3,
+      "sfx": "crunch"
+     },
+     {
+      "id": "corn",
+      "taps": 3,
+      "sfx": "crunch"
+     }
+    ]
+   },
+   "topping": {
+    "items": [
+     "cheese",
+     "paprika",
+     "corn"
+    ]
+   },
+   "share": {
+    "guests": [
+     "cat",
+     "pig",
+     "dog",
+     "bear"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "tomato",
+     "broccoli",
+     "mushroom"
+    ]
+   },
+   "wash": {
+    "items": [
+     "tomato",
+     "broccoli",
+     "mushroom"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "tomato",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "broccoli",
+      "taps": 3,
+      "sfx": "soft"
+     },
+     {
+      "id": "mushroom",
+      "taps": 3,
+      "sfx": "soft"
+     }
+    ]
+   },
+   "topping": {
+    "items": [
+     "cheese",
+     "broccoli",
+     "mushroom"
+    ]
+   },
+   "share": {
+    "guests": [
+     "panda",
+     "dog",
+     "cat",
+     "bear"
+    ]
+   }
+  }
+ ]
 }

@@ -126,7 +126,7 @@ export function createInput({ win = window, now = () => performance.now(), setT 
     // 보호자용 길게 누르기. 키보드·보조기술의 누르기는 길게 누른 것으로 본다.
     holdTarget: (el, on) => attach(el, 'hold', on, on.onHold),
     // 눌린 손가락을 모두 버린다. 이미 닿아 있던 손가락은 떼었다 다시 대야 한다.
-    reset() { for (const f of [...fingers.values()]) abort(f); },
+    reset({ keepHold = false } = {}) { for (const f of [...fingers.values()]) if (!keepHold || f.kind !== 'hold') abort(f); },
     // 끌던 물건을 지금 자리에 놓는다(종을 누른 순간 등)
     releaseDrag() { if (drag) finish(drag); },
     get dragging() { return !!drag; },

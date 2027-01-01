@@ -38,7 +38,7 @@
 [data-form="short"] .gd-limit p{grid-column:1/3;padding-left:6px}
 [data-form="short"] .gd-bear .gd-icon{height:66px}
 /* 가로: 2 × 2 */
-[data-form="land"] .gd{grid-template-columns:1fr 1fr;grid-template-rows:40px minmax(84px,1fr) minmax(84px,1fr);font-size:15px;line-height:1.35}
+[data-form="land"] .gd{grid-template-columns:1fr 1fr;grid-template-rows:32px minmax(80px,1fr) minmax(112px,1.4fr);font-size:15px;line-height:1.35}
 [data-form="land"] .gd>.sc-title{grid-column:1/3}
 [data-form="land"] .gd .sc-card{grid-template-columns:44px 1fr;column-gap:10px;padding:4px 10px 4px 8px}
 [data-form="land"] .gd-icon{width:44px;height:44px}
@@ -50,7 +50,7 @@
 [data-form="land"] .gd-bear{order:2}
 [data-form="land"] .gd-limit .gd-icon{display:none}
 [data-form="land"] .gd-limit p{grid-column:1/3;padding-left:8px;line-height:1.3}
-[data-form="land"] .gd-limit .sc-seg{margin-top:2px}
+[data-form="land"] .gd-limit .sc-seg{margin-top:6px}
 [data-form="land"].is-narrow .gd-sound p{font-size:14px;line-height:1.3}
 [data-form="land"].is-narrow .gd-sound{grid-template-columns:32px 1fr 92px!important;column-gap:8px}
 [data-form="land"].is-narrow .gd-sound .gd-icon{width:32px;height:32px}
@@ -93,10 +93,46 @@
   100%{transform:translate(var(--dx),var(--down));opacity:0}}
 @keyframes tt-spin{to{transform:rotate(300deg)}}
 
+.tt-any,.sl-any{position:absolute;inset:0}
+.tt-dish{position:absolute;pointer-events:none}
+.tt-dish>span{transform-origin:50% 95%}
+.tt-dish{animation:tt-dish 4.4s ease-in-out calc(var(--i)*-2.2s) infinite;transform-origin:50% 95%}
+@keyframes tt-dish{0%,70%,100%{transform:none}78%{transform:translateY(-5%) rotate(-3deg)}86%{transform:rotate(3deg)}93%{transform:rotate(-1deg)}}
+
+/* ---------- 2-1 요리 고르기 ---------- */
+[data-screen="select"]{isolation:isolate}
+.sl-fill{position:absolute;inset:0;display:block}
+.sl-card{border-radius:32px;z-index:2;transition:opacity .25s ease-out}
+.sl-in{animation:sl-in .5s ease-out calc(.1s + var(--i)*.15s) both}
+.sl-idle{animation:sl-idle 7.2s ease-in-out calc(1.6s + var(--i)*2.4s) infinite}
+.sl-card.is-pressed .sl-in,.sl-card.is-chosen .sl-in{animation:none}
+.sl-card .sl-idle{transition:transform .12s ease-out}
+.sl-card.is-pressed .sl-idle{animation:none;transform:scale(.95)}
+.sl-card.is-chosen{z-index:4}
+.sl-card.is-chosen .sl-idle{animation:none;transform:scale(1.05);transition-duration:.25s}
+.sl-card.is-away{opacity:.25}
+.sl-bear{position:absolute;pointer-events:none;z-index:1}
+.sl-bear[data-mode=top]{z-index:3}
+.sl-paw{position:absolute;pointer-events:none;z-index:3}
+.sl-bear>.sl-fill{animation:sl-peek 5.6s ease-in-out infinite}
+.sl-bear[data-mode=right]>.sl-fill{animation-name:sl-peekr}
+.sl-bear[data-mode=left]>.sl-fill{animation-name:sl-peekl}
+.sl-hand{z-index:5}
+@keyframes sl-in{0%{transform:translateY(40px) scale(.7);opacity:0}55%{transform:translateY(-8px) scale(1.04);opacity:1}78%{transform:translateY(3px) scale(.985)}100%{transform:none}}
+@keyframes sl-idle{0%,26%,100%{transform:none}6%{transform:rotate(-1.6deg) scale(1.02)}13%{transform:rotate(1.6deg) scale(1.02)}20%{transform:rotate(-.6deg)}}
+@keyframes sl-peek{0%,100%{transform:translateY(2%)}50%{transform:translateY(-3%)}}
+@keyframes sl-peekr{0%,18%,100%{transform:translateX(-9%)}40%,80%{transform:none}}
+@keyframes sl-peekl{0%,18%,100%{transform:translateX(9%)}40%,80%{transform:none}}
+
 /* ---------- 8 마무리 ---------- */
 .fn-group{position:absolute}
 .fn-group>span{position:absolute;display:block}
 .fn-friend{transform-origin:50% 90%}
+/* 하트와 별이 한 번 천천히 떠오른다 */
+.fn-rise{position:absolute;bottom:-4%;pointer-events:none;animation:fn-rise 3.1s ease-in-out var(--d) both}
+@keyframes fn-rise{0%{transform:translate(0,0) scale(.5);opacity:0}14%{opacity:1}45%{transform:translate(var(--w),calc(var(--up)*.45)) rotate(8deg)}72%{opacity:.95}100%{transform:translate(0,var(--up)) rotate(-6deg) scale(1.05);opacity:0}}
+.fn-dusk{position:absolute;inset:0;pointer-events:none;background:#3E4873;opacity:0;transition:opacity 2.4s ease-in}
+.fn-dusk.is-on{opacity:.3}
 /* 인사: 다 같이 고개를 꾸벅 */
 [data-act="0"] .fn-bear .a-head{animation:fn-bow 1.5s ease-in-out .55s both}
 [data-act="0"] .fn-friend .a-head{animation:fn-bow 1.5s ease-in-out calc(.6s + var(--i)*.08s) both}
@@ -105,7 +141,7 @@
 @keyframes fn-hop{0%,100%{transform:none}40%{transform:translateY(-6%)}}
 /* 하품: 크게 들이쉬고 내쉬기 */
 .fn-group:not([data-act="0"]) .fn-bear .a-mouth{animation:fn-yawn 2.2s ease-in-out both}
-.fn-group:not([data-act="0"]) [data-kind="cat"] .a-mouth{animation:fn-yawn 2.2s ease-in-out .35s both}
+.fn-group:not([data-act="0"]) [data-yawn] .a-mouth{animation:fn-yawn 2.2s ease-in-out .35s both}
 .fn-group:not([data-act="0"]) .a-head{animation:fn-nod 2.2s ease-in-out infinite}
 @keyframes fn-yawn{0%{transform:scale(.6,.3)}35%,65%{transform:scale(1.12,1.2)}100%{transform:scale(.8,.6)}}
 @keyframes fn-nod{0%,100%{transform:none}40%{transform:translateY(-2.5%) rotate(-1.5deg)}}
@@ -163,10 +199,12 @@
 .pm-obs table{width:100%;border-collapse:collapse;font-size:15px;text-align:center;margin-bottom:8px}
 .pm-obs caption{text-align:left;padding:10px 14px 4px;font-size:16px;font-weight:500}
 .pm-obs caption span{font-size:15px;font-weight:400;color:#4A5570}
-.pm-obs th{font-weight:400;color:#4A5570;padding:4px 2px;white-space:nowrap}
+.pm-obs th{font-weight:400;color:#4A5570;padding:5px 2px;white-space:nowrap}
 .pm-obs th:first-child{text-align:left;padding-left:14px}
 .pm-obs td{font-weight:700;padding:4px 2px}
 .pm-obs tr>:last-child{padding-right:12px}
+.pm-obs tr+tr>*{border-top:1.5px solid #E1EAEE}
+.pm-obs th[scope=row]{color:#3A2540}
 .pm-chev{flex:none;transition:transform .15s;stroke-linecap:round;stroke-linejoin:round}
 [aria-expanded="true"]>.pm-chev{transform:rotate(90deg)}
 .pm-body{padding:2px 14px 14px;font-size:15px;line-height:1.55;color:#3A2540}
@@ -212,6 +250,7 @@
 [data-mode="3"] .sm h1{font-size:clamp(15px,7vmin,20px)}
 
 /* 동작 줄이기 */
-.reduce-motion :is(.tt-pulse,.gd-icon.is-playing,.gt-q.is-wrong,.fn-friend,.fn-group *,.er-retry.is-busy .a-turn){animation:none!important}
+.reduce-motion :is(.tt-pulse,.tt-dish,.sl-idle,.sl-bear>.sl-fill,.gd-icon.is-playing,.gt-q.is-wrong,.fn-friend,.fn-group *,.er-retry.is-busy .a-turn){animation:none!important}
 .reduce-motion :is(.pm-tog,.pm-tog::after,.pm-chev,.tt-start>span,.er-retry,.rs-btn){transition:none}
+.reduce-motion .sl-in{animation:tt-in .25s ease-out both}
 .reduce-motion .fn-group{animation:tt-in .3s ease-out}

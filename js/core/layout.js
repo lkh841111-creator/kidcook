@@ -60,6 +60,17 @@ export function layout(W, H) {
     prep = { board: R(68, 16, W - 16 - q - 8 - 68, H - 32, 'child'), bowl: R(W - 16 - q, half(H - q), q, q, 'art') };
   }
 
+  // 수확: 심은 것 셋 + 바구니. 낮은 가로 창은 한 줄, 나머지는 2×2
+  let pick;
+  {
+    const row = min(floor((aw - 24) / 4), H - 32), sq = min(half(P ? W - 40 : aw - 8), half(P ? ah - 8 : H - 40));
+    const c = min(cap(240, 440), !P && row > sq ? row : sq);
+    const cells = !P && row > sq
+      ? [0, 1, 2, 3].map((i) => R(68 + half(aw - 4 * c - 24) + i * (c + 8), half(H - c), c, c, 'child'))
+      : grid(P ? half(W - 2 * c - 8) : 68 + half(aw - 2 * c - 8), P ? 68 + half(ah - 2 * c - 8) : half(H - 2 * c - 8), c, 'child');
+    pick = { spots: cells.slice(0, 3), basket: { ...cells[3], kind: 'art' } };
+  }
+
   const d = P ? min(cap(560, 720), W - 32, ah) : min(cap(560, 720), aw, H - 32);
   const sauce = {};
   if (P) sauce.dough = R(half(W - d), 68 + half(ah - d), d, d, 'child');
@@ -130,10 +141,10 @@ export function layout(W, H) {
 
   let cards;
   if (P) {
-    const h = min(240, floor((H - 48) / 3)), y = half(H - 3 * h - 16);
+    const h = min(cap(240, 380), floor((H - 48) / 3)), y = half(H - 3 * h - 16);
     cards = [0, 1, 2].map((i) => R(68, y + i * (h + 8), W - 136, h, 'child'));
   } else {
-    const w = min(280, floor((aw - 16) / 3)), h = min(360, H - 32), x = 68 + half(aw - 3 * w - 16);
+    const w = min(cap(280, 400), floor((aw - 16) / 3)), h = min(cap(360, 520), H - 32), x = 68 + half(aw - 3 * w - 16);
     cards = [0, 1, 2].map((i) => R(x + i * (w + 8), half(H - h), w, h, 'child'));
   }
 
@@ -150,7 +161,7 @@ export function layout(W, H) {
     portrait: P, mode,
     guide: { content: R(16, 16, W - 32, H - 96, 'art'), ok: R(16, H - 72, W - 32, 56, 'adult') },
     title: { bear: bear2, start },
-    prep, sauce,
+    prep, pick, sauce,
     topping: { pizza: R(px, py, p, p, 'art'), tray },
     bake: { oven, bear: bear6 },
     share: { friends, slices },

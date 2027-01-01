@@ -54,6 +54,13 @@ html,body,#app,#app *{
   box-shadow:0 1px 4px rgba(0,0,0,.18);opacity:0;transition:opacity .2s}
 .lock-hint.is-on{opacity:1}
 
+/* 자막: 옹알이가 나오는 동안 뜻을 보여 준다. 눌림을 막지 않는다 */
+.caption{position:absolute;left:50%;top:16px;min-height:40px;margin:0;padding:5px 16px;width:max-content;max-width:calc(100% - 136px);display:flex;align-items:center;justify-content:center;
+  transform:translate(-50%,-10px) scale(.96);font-size:clamp(17px,2.6vmin,28px);font-weight:700;line-height:1.3;text-align:center;word-break:keep-all;border-radius:24px;
+  background:#FFFDF8;color:#3A2540;border:3px solid #3A2540;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none}
+.caption.is-on{opacity:1;transform:translate(-50%,0)}
+@media (orientation:landscape) and (max-height:520px){.caption{top:6px;min-height:32px;padding:3px 14px;font-size:16px}}
+
 /* 멈춤: 움직임도 함께 선다 */
 #app.is-paused .layers .layer *{animation-play-state:paused!important}
 

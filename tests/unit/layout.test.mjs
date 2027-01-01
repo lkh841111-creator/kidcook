@@ -29,12 +29,12 @@ test('파이썬 검산 코드와 같은 값', () => {
 });
 const name = (p, list) => Object.fromEntries(list.map((r, i) => [p + i, r]));
 
-test('지원하는 모든 창에서 화면 이탈, 간격, 최소 크기를 지킨다', () => {
+function gridCheck(screens) {
   const flat = (o) => Object.values(o).flat();
   for (let W = 320; W <= 1376; W += 11) for (let H = 265; H <= 1376; H += 11) {
     if (!supported(W, H)) continue;
     const L = layout(W, H), min = W >= H && H < 296 ? 112 : 128;
-    for (const s of ['guide', 'title', 'prep', 'sauce', 'topping', 'bake', 'share', 'finish', 'gate', 'select', 'error']) {
+    for (const s of screens) {
       const E = flat(L[s]).concat(['guide', 'gate', 'error'].includes(s) ? [] : [LOCK]);
       E.forEach((a, i) => {
         assert.ok(a.x >= 16 && a.y >= 16 && a.x + a.w <= W - 16 && a.y + a.h <= H - 16, `${W}x${H} ${s} 이탈`);
@@ -46,6 +46,21 @@ test('지원하는 모든 창에서 화면 이탈, 간격, 최소 크기를 지�
       });
     }
   }
+}
+test('지원하는 모든 창에서 화면 이탈, 간격, 최소 크기를 지킨다', () => {
+  gridCheck(['guide', 'title', 'prep', 'sauce', 'topping', 'bake', 'share', 'finish', 'gate', 'select', 'error']);
+});
+test('수확 배치도 모든 창에서 규칙을 지킨다', () => gridCheck(['pick']));
+
+test('수확: 심은 것 셋과 바구니가 같은 크기로 들어가고, 세로와 넉넉한 가로에서는 128px 이상', () => {
+  for (let W = 320; W <= 1376; W += 7) for (let H = 265; H <= 1376; H += 7) {
+    if (!supported(W, H)) continue;
+    const { spots, basket } = layout(W, H).pick, all = [...spots, basket], at = `${W}x${H}`;
+    assert.equal(spots.length, 3); assert.equal(new Set(all.flatMap((r) => [r.w, r.h])).size, 1, at);
+    if (H > W || W >= 620 || H >= 296) assert.ok(basket.w >= 128, `${at} ${basket.w}`); // 더 작은 가로 창은 자리가 모자라 112px 이상
+  }
+  // 시험 기종(홈 화면 앱, Safari 세로·가로)의 한 칸 크기
+  for (const [W, H, c] of [[402, 700, 181], [440, 780, 200], [750, 340, 160], [830, 380, 180], [1024, 1290, 440], [1366, 950, 440]]) assert.equal(layout(W, H).pick.basket.w, c, `${W}x${H}`);
 });
 
 test('지원 최소 창과 화면 부족 배치', () => {

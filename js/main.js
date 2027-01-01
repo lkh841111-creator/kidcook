@@ -31,8 +31,9 @@ const session = createSession();
 const clock = createClock(), uiClock = createClock();
 const input = createInput();
 const view = createView(document.getElementById('app'), { reducedMotion: () => calm.matches });
-const audio = createAudio();
+const audio = createAudio({ onLine: (line) => view.caption(line) }); // 말하는 동안 자막을 띄운다
 audio.setEnabled(settings.get('sound'));
+audio.setMusicEnabled?.(settings.get('music'));
 audio.setIgnoreMute(settings.get('ignoreMute'));
 
 let flow = null;
@@ -79,7 +80,7 @@ if (test) {
 }
 
 flow.start().then(() => {
-  if (test && params.get('goto')) flow.goto(params.get('goto'));
+  if (test && params.get('goto')) flow.goto(params.get('goto'), { recipe: params.get('recipe') ?? undefined, variant: +(params.get('variant') ?? 0) });
   audio.load();
   audio.warm();
   update.start();

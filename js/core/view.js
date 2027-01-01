@@ -12,6 +12,8 @@ export function createView(app, { reducedMotion = () => false } = {}) {
     <p class="lock-hint" role="status" aria-live="polite"></p>`;
   const lockBtn = lockStage.querySelector('.lock'), lockArt = lockStage.querySelector('.lock-art'), hintEl = lockStage.querySelector('.lock-hint');
   lockBtn.hidden = true;
+  const capEl = el('caption', lockStage, 'p');
+  capEl.setAttribute('aria-live', 'polite');
   let drawLock = null, size = null;
 
   function measure() {
@@ -102,6 +104,11 @@ export function createView(app, { reducedMotion = () => false } = {}) {
       hintEl.classList.add('is-on');
       win.clearTimeout(hintTimer);
       hintTimer = win.setTimeout(() => { hintEl.classList.remove('is-on'); hintEl.textContent = ''; }, 2000);
+    },
+    /** 자막. line: { text, who } 또는 null(말이 끝남) */
+    caption(line) {
+      capEl.classList.toggle('is-on', !!line);
+      if (line) { capEl.textContent = line.text; capEl.dataset.who = line.who ?? 'bear'; }
     },
     paused(on) { app.classList.toggle('is-paused', on); },
     // 뒤에 깔린 화면은 키보드와 보조기술이 닿지 않게

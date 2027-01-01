@@ -1,6 +1,7 @@
 // ① 준비: 도마를 톡톡 하면 재료가 스스로 갈라져 그릇에 담긴다. 칼은 나오지 않는다.
 import { bowlPiles } from '../art/scene.js';
 import { createKit, centerOf } from './dishView.js';
+import { dotsOf, NAMES, note } from './kit2.js';
 
 const RUB_MS = 300;    // 문지르기는 0.3초마다 톡 1회
 const LOOK_MS = 240;   // 다 갈라진 모습을 보여 주는 시간
@@ -8,8 +9,8 @@ const FLY_MS = 340;    // 그릇까지 날아가는 시간
 const GAP_MS = 180;    // 앞 재료가 떠난 뒤 다음 재료가 떨어지기까지
 const READY_MS = 170;  // 새 재료가 자리를 잡아 톡을 받기까지
 const DONE_MS = 1000;  // 마지막 톡 뒤 넘어가기까지
-const NAMES = { tomato: '토마토', mushroom: '버섯', paprika: '파프리카' };
-const JUICE = { tomato: ['#F58A6B', '#E8412E', '#FFE08A'], mushroom: ['#FFF0D6', '#DDB08A'], paprika: ['#A9DB79', '#5BA552', '#F3C04B'] };
+const JUICE = { tomato: ['#F58A6B', '#E8412E', '#FFE08A'], mushroom: ['#FFF0D6', '#DDB08A'], paprika: ['#A9DB79', '#5BA552', '#F3C04B'], corn: ['#FFD54A', '#F4B52E', '#FFF3BE'], broccoli: ['#8CC66B', '#4F9A4A', '#D5EBB8'], strawberry: ['#F0566B', '#FFB0BC', '#FFE9A6'], orange: ['#FF9F2E', '#FFD08A', '#FFF3DE'], kiwi: ['#A9D65A', '#5C8A2E', '#F3FAD8'], banana: ['#FFE680', '#FFF6D0', '#F2C23C'], blueberry: ['#6B62C9', '#B5AEF0', '#F0EEFF'] };
+const juiceOf = (id) => JUICE[id] ?? dotsOf(id);
 
 /** 톡 세기(화면 없음). tap() 은 이번 톡의 결과를 돌려준다. */
 export function createCuts(items) {
@@ -49,8 +50,8 @@ export function create(ctx, config) {
   };
   const draw = (id, state) => art.wrap(art.prep(id, state), art.VB.prep);
   const drawBoard = () => { const { w, h } = ctx.rects.board; boardArt.innerHTML = art.wrap(art.board(w, h), `0 0 ${w} ${h}`); };
-  const drawBowl = () => { const { w, h } = ctx.rects.bowl; bowlEl.innerHTML = art.wrap(art.bowl(w, h, filled), `0 0 ${w} ${h}`); };
-  const background = () => ctx.setBackground((w, h) => art.room(w, h, { scene: 'prep' }));
+  const drawBowl = () => { const { w, h } = ctx.rects.bowl; bowlEl.innerHTML = art.wrap(art.bowl(w, h, filled, { items: config.items }), `0 0 ${w} ${h}`); };
+  const background = () => ctx.setBackground((w, h) => art.room(w, h, { weather: ctx.weather, scene: 'prep' }));
 
   function bring() { // 다음 재료가 위에서 통 떨어진다
     const id = cuts.item.id;
@@ -71,19 +72,36 @@ export function create(ctx, config) {
     const r = cuts.tap();
     if (!r) return;
     const { id, sfx } = r.item, me = food;
-    audio.sfx(sfx, { pitch: 0.94 + r.nth * 0.07 });
+    audio.sfx(sfx, { pitch: 0.92 * note(r.nth - 1) * (1 + (cuts.total % 3) * 0.02) }); // 톡마다 한 음씩 올라간다
+    if (r.last) audio.sfx('pop', { gain: 0.5, pitch: 1.3 });
     const skin = me.firstElementChild;
     skin.innerHTML = draw(id, r.cut);
     kit.once(skin, 'an-split');
     kit.squash(me);
     const s = spot(), c = p ?? centerOf(s);
     kit.ring(c.x, c.y, 100);
-    kit.burst(c.x, c.y, JUICE[id] ?? ['#fff'], { r: Math.max(56, s.w * 0.2), size: Math.max(12, s.w * 0.036) });
+    bits(c, id, s.w, r.last ? 8 : 4 + r.nth);
+    kit.burst(c.x, c.y, juiceOf(id), { r: Math.max(56, s.w * 0.2), size: Math.max(12, s.w * 0.036) });
     if (by === 'child') ctx.hint.progress();
     if (!r.last) return;
     openAt = Infinity;
     if (r.over) finish();
     clock.after(LOOK_MS, () => { toBowl(me, id, r.over); food = null; if (!r.over) clock.after(GAP_MS, bring); });
+  }
+  // 작은 조각이 포물선으로 튀어 도마에 통 떨어진다(장식)
+  function bits(c, id, w, n) {
+    if (kit.calm) return;
+    const colors = juiceOf(id);
+    for (let i = 0; i < n && root.querySelectorAll('.st-bit').length < 24; i++) {
+      const el = kit.el('st-bit'), z = Math.max(16, w * 0.058) * (0.7 + Math.random() * 0.7), side = i % 2 ? 1 : -1;
+      const dx = side * w * (0.16 + Math.random() * 0.34), dy = w * (0.02 + Math.random() * 0.24), up = w * (0.16 + Math.random() * 0.2), turn = side * (160 + Math.random() * 260);
+      Object.assign(el.style, { left: c.x - z / 2 + 'px', top: c.y - z / 2 + 'px', width: z + 'px', height: z * 0.8 + 'px', background: colors[i % colors.length] });
+      const at = (t, hop = 0) => `translate(${(dx * t).toFixed(1)}px,${(dy * t - 4 * up * t * (1 - t) - hop).toFixed(1)}px) rotate(${(turn * t).toFixed(0)}deg)`;
+      kit.anim(el, [
+        ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => ({ transform: at(t), opacity: 1, offset: t * 0.62 })),
+        { transform: at(1, z * 0.7), opacity: 1, offset: 0.72 }, { transform: at(1), opacity: 1, offset: 0.82 }, { transform: at(1) + ' scale(.4)', opacity: 0 },
+      ], { duration: 760 + Math.random() * 160, easing: 'linear', onEnd: () => el.remove() });
+    }
   }
   // 세지 않는 톡에도 바로 대답한다
   function nudge(p) {

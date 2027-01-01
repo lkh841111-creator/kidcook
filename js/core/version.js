@@ -1,2 +1,2 @@
 // tools/build.mjs 가 만든다
-export const VERSION = 'v5-9d07bcf4';
+export const VERSION = 'v8-66e9cf14';

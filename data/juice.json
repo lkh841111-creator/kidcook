@@ -1,0 +1,392 @@
+{
+ "schema": 1,
+ "id": "juice",
+ "base": "cup",
+ "shape": "cup",
+ "steps": [
+  {
+   "id": "pick",
+   "type": "pick",
+   "place": "garden",
+   "taps": 2,
+   "sfx": "pluck",
+   "voice": {
+    "intro": "v15",
+    "hint": "v15"
+   },
+   "items": [
+    "strawberry",
+    "banana",
+    "orange"
+   ]
+  },
+  {
+   "id": "wash",
+   "type": "wash",
+   "taps": 7,
+   "sfx": "bubble",
+   "voice": {
+    "intro": "v16",
+    "hint": "v16",
+    "done": "v28"
+   },
+   "items": [
+    "strawberry",
+    "banana",
+    "orange"
+   ]
+  },
+  {
+   "id": "prep",
+   "type": "tapPrep",
+   "effect": "split",
+   "voice": {
+    "intro": "v02",
+    "hint": "v02",
+    "done": "v03"
+   },
+   "items": [
+    {
+     "id": "strawberry",
+     "taps": 3,
+     "sfx": "squish"
+    },
+    {
+     "id": "banana",
+     "taps": 3,
+     "sfx": "soft"
+    },
+    {
+     "id": "orange",
+     "taps": 3,
+     "sfx": "squish"
+    }
+   ]
+  },
+  {
+   "id": "blend",
+   "type": "blend",
+   "taps": 5,
+   "sfx": "whirl",
+   "voice": {
+    "intro": "v19",
+    "hint": "v19",
+    "done": "v31"
+   },
+   "items": [
+    {
+     "id": "strawberry",
+     "color": "#F0566B"
+    },
+    {
+     "id": "banana",
+     "color": "#FFDF70"
+    },
+    {
+     "id": "orange",
+     "color": "#FF9F2E"
+    }
+   ]
+  },
+  {
+   "id": "pour",
+   "type": "pour",
+   "cups": 4,
+   "sfx": "pour",
+   "voice": {
+    "intro": "v20",
+    "hint": "v20"
+   },
+   "garnish": [
+    "strawberry",
+    "banana",
+    "orange"
+   ]
+  },
+  {
+   "id": "share",
+   "type": "serve",
+   "portion": "cup",
+   "portions": 4,
+   "sfx": "slurp",
+   "voice": {
+    "intro": "v25",
+    "hint": "v25",
+    "first": "v26"
+   },
+   "guests": [
+    "rabbit",
+    "cat",
+    "dog",
+    "bear"
+   ],
+   "music": "party"
+  }
+ ],
+ "variants": [
+  {
+   "pick": {
+    "items": [
+     "strawberry",
+     "banana",
+     "orange"
+    ]
+   },
+   "wash": {
+    "items": [
+     "strawberry",
+     "banana",
+     "orange"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "strawberry",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "banana",
+      "taps": 3,
+      "sfx": "soft"
+     },
+     {
+      "id": "orange",
+      "taps": 3,
+      "sfx": "squish"
+     }
+    ]
+   },
+   "share": {
+    "guests": [
+     "pig",
+     "panda",
+     "rabbit",
+     "bear"
+    ]
+   },
+   "blend": {
+    "items": [
+     {
+      "id": "strawberry",
+      "color": "#F0566B"
+     },
+     {
+      "id": "banana",
+      "color": "#FFDF70"
+     },
+     {
+      "id": "orange",
+      "color": "#FF9F2E"
+     }
+    ]
+   },
+   "pour": {
+    "garnish": [
+     "strawberry",
+     "banana",
+     "orange"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "kiwi",
+     "banana",
+     "blueberry"
+    ]
+   },
+   "wash": {
+    "items": [
+     "kiwi",
+     "banana",
+     "blueberry"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "kiwi",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "banana",
+      "taps": 3,
+      "sfx": "soft"
+     },
+     {
+      "id": "blueberry",
+      "taps": 3,
+      "sfx": "pop"
+     }
+    ]
+   },
+   "share": {
+    "guests": [
+     "rabbit",
+     "cat",
+     "dog",
+     "bear"
+    ]
+   },
+   "blend": {
+    "items": [
+     {
+      "id": "kiwi",
+      "color": "#8CC63F"
+     },
+     {
+      "id": "banana",
+      "color": "#FFDF70"
+     },
+     {
+      "id": "blueberry",
+      "color": "#6B62C9"
+     }
+    ]
+   },
+   "pour": {
+    "garnish": [
+     "kiwi",
+     "banana",
+     "blueberry"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "orange",
+     "strawberry",
+     "blueberry"
+    ]
+   },
+   "wash": {
+    "items": [
+     "orange",
+     "strawberry",
+     "blueberry"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "orange",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "strawberry",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "blueberry",
+      "taps": 3,
+      "sfx": "pop"
+     }
+    ]
+   },
+   "share": {
+    "guests": [
+     "panda",
+     "cat",
+     "pig",
+     "bear"
+    ]
+   },
+   "blend": {
+    "items": [
+     {
+      "id": "orange",
+      "color": "#FF9F2E"
+     },
+     {
+      "id": "strawberry",
+      "color": "#F0566B"
+     },
+     {
+      "id": "blueberry",
+      "color": "#6B62C9"
+     }
+    ]
+   },
+   "pour": {
+    "garnish": [
+     "orange",
+     "strawberry",
+     "blueberry"
+    ]
+   }
+  },
+  {
+   "pick": {
+    "items": [
+     "kiwi",
+     "orange",
+     "banana"
+    ]
+   },
+   "wash": {
+    "items": [
+     "kiwi",
+     "orange",
+     "banana"
+    ]
+   },
+   "prep": {
+    "items": [
+     {
+      "id": "kiwi",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "orange",
+      "taps": 3,
+      "sfx": "squish"
+     },
+     {
+      "id": "banana",
+      "taps": 3,
+      "sfx": "soft"
+     }
+    ]
+   },
+   "share": {
+    "guests": [
+     "cat",
+     "pig",
+     "dog",
+     "bear"
+    ]
+   },
+   "blend": {
+    "items": [
+     {
+      "id": "kiwi",
+      "color": "#8CC63F"
+     },
+     {
+      "id": "orange",
+      "color": "#FF9F2E"
+     },
+     {
+      "id": "banana",
+      "color": "#FFDF70"
+     }
+    ]
+   },
+   "pour": {
+    "garnish": [
+     "kiwi",
+     "orange",
+     "banana"
+    ]
+   }
+  }
+ ]
+}

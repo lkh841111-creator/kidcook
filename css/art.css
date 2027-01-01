@@ -59,6 +59,40 @@ svg{stroke-linejoin:round;stroke-linecap:round}
 .k-rabbit .a-blink{animation-delay:-1.3s}.k-cat .a-blink{animation-delay:-2.7s}.k-dog .a-blink{animation-delay:-3.6s}
 .a-heat{opacity:.3;animation:k-heat 2.6s ease-in-out infinite}
 
+/* 배경과 소품: 잔잔하게 늘 움직인다. 움직이는 범위가 작아 다시 그리는 넓이도 작다 */
+.a-sway,.a-leaf,.a-hen,.a-cow{transform-origin:50% 100%}
+.a-flag{transform-origin:50% 0%}
+.a-flame{transform-origin:50% 100%}
+.a-wingL{transform-origin:100% 50%}.a-wingR{transform-origin:0% 50%}
+.a-lid{transform-origin:50% 100%}
+@keyframes k-drift{from{transform:translateX(-22%)}to{transform:translateX(38%)}}
+@keyframes k-bird{0%{transform:translate(-30px,14px);opacity:0}8%{opacity:1}42%{transform:translate(70px,-26px);opacity:1}48%,100%{transform:translate(96px,-34px);opacity:0}}
+@keyframes k-swayl{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.6deg)}}
+@keyframes k-leaf{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes k-flag{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes k-flit{0%,38%{transform:translate(-60px,40px);opacity:0}44%{opacity:1}55%{transform:translate(50px,-16px)}66%{transform:translate(110px,18px)}78%{transform:translate(190px,-22px)}88%{opacity:1}94%,100%{transform:translate(290px,-60px);opacity:0}}
+@keyframes k-flap{0%,100%{transform:none}50%{transform:scaleX(.45)}}
+@keyframes k-flame{0%,100%{transform:none}30%{transform:scale(.95,1.06) skewX(-3deg)}65%{transform:scale(1.04,.95) skewX(3deg)}}
+@keyframes k-ripple{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes k-bob{0%,100%{transform:translateY(2%) rotate(-3deg)}50%{transform:translateY(-4%) rotate(4deg)}}
+@keyframes k-snow{from{transform:translateY(0)}to{transform:translateY(50%)}}
+.a-snow{animation:k-snow 11s linear infinite}
+.a-cloud{animation:k-drift 24s ease-in-out infinite alternate}
+.a-cloud.a-slow{animation-duration:37s;animation-direction:alternate-reverse}
+.a-bird{animation:k-bird 17s linear 2s infinite both}
+.a-sway,.a-hen,.a-cow{animation:k-swayl 4.6s ease-in-out infinite}
+.a-leaf{animation:k-leaf 5.2s ease-in-out infinite}
+.a-flag{animation:k-flag 3.8s ease-in-out calc(var(--i,0)*-.55s) infinite}
+.a-flit{animation:k-flit 19s ease-in-out -4s infinite both}
+.a-wingL,.a-wingR{animation:k-flap .5s ease-in-out infinite}
+.a-mill{animation:k-turn 26s linear infinite}
+.a-flame{animation:k-flame 1.3s ease-in-out infinite}
+.a-candle:nth-of-type(2n) .a-flame{animation-delay:-.6s}
+.a-ripple{animation:k-ripple 4.4s ease-in-out infinite}
+.a-duck{animation:k-bob 3s ease-in-out infinite}
+.an-stir .a-swirl{animation:k-turn 1.8s linear infinite}
+.an-spin .a-pieces{animation:k-sway .5s ease-in-out infinite}
+
 /* 한 번 */
 .an-bounce{animation:k-bounce .55s ease-out}
 .an-wiggle{animation:k-wiggle .7s ease-in-out}
@@ -101,3 +135,5 @@ svg{stroke-linejoin:round;stroke-linecap:round}
 /* 동작 줄이기: 큰 움직임은 끄고 짧은 페이드만 */
 .reduce-motion :is([class^="an-"],[class*=" an-"]),.reduce-motion :is([class^="an-"],[class*=" an-"]) :is([class^="a-"],[class*=" a-"]),.reduce-motion .a-blink,.reduce-motion .a-heat{animation:none!important}
 .reduce-motion :is(.an-bounce,.an-wiggle,.an-squash,.an-pop,.an-fly,.an-shake,.an-split,.an-ding,.an-tap,.an-chew){animation:k-fade .25s ease-out!important}
+.reduce-motion :is(.a-snow,.a-cloud,.a-bird,.a-sway,.a-hen,.a-cow,.a-leaf,.a-flag,.a-flit,.a-wingL,.a-wingR,.a-mill,.a-flame,.a-ripple,.a-duck){animation:none!important}
+.reduce-motion .a-bird{opacity:0}

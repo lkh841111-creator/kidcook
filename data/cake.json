@@ -1,0 +1,219 @@
+{
+ "schema": 1,
+ "id": "cake",
+ "base": "cake",
+ "shape": "circle",
+ "steps": [
+  {
+   "id": "pick",
+   "type": "pick",
+   "place": "farm",
+   "taps": 2,
+   "sfx": "pluck",
+   "voice": {
+    "intro": "v24",
+    "hint": "v24"
+   },
+   "items": [
+    "egg",
+    "milk",
+    "flour"
+   ]
+  },
+  {
+   "id": "mix",
+   "type": "mix",
+   "taps": 6,
+   "sfx": "stir",
+   "color": "#FFE3A0",
+   "voice": {
+    "intro": "v18",
+    "hint": "v18",
+    "done": "v31"
+   },
+   "items": [
+    "egg",
+    "milk",
+    "flour"
+   ]
+  },
+  {
+   "id": "bake",
+   "type": "cook",
+   "tool": "oven",
+   "seconds": 6,
+   "sfx": "ding",
+   "voice": {
+    "intro": "v07",
+    "ready": "v08",
+    "hint": "v08",
+    "done": "v09"
+   },
+   "hintManual": true,
+   "outStage": "baked",
+   "music": "bake"
+  },
+  {
+   "id": "cream",
+   "type": "spread",
+   "sfx": "swish",
+   "voice": {
+    "intro": "v21",
+    "hint": "v21"
+   },
+   "color": "#FFF6EA",
+   "bakedColor": "#FFF6EA",
+   "completeAt": 0.85,
+   "tapBrush": 0.34,
+   "minGain": 0.107,
+   "edge": "#E8CDB4",
+   "shine": "#FFFFFF"
+  },
+  {
+   "id": "deco",
+   "type": "place",
+   "sfx": "pop",
+   "voice": {
+    "intro": "v22",
+    "hint": "v22",
+    "next": "v06"
+   },
+   "items": [
+    "strawberry",
+    "blueberry",
+    "star"
+   ],
+   "next": {
+    "icon": "bearBell",
+    "enableAt": 5,
+    "glowAt": 8
+   },
+   "max": 24
+  },
+  {
+   "id": "candle",
+   "type": "candle",
+   "count": 5,
+   "sfx": "blow",
+   "music": "party",
+   "voice": {
+    "intro": "v23",
+    "hint": "v23",
+    "done": "v30"
+   }
+  },
+  {
+   "id": "share",
+   "type": "serve",
+   "portion": "slice",
+   "portions": 4,
+   "sfx": "munch",
+   "voice": {
+    "intro": "v27",
+    "hint": "v27",
+    "first": "v11"
+   },
+   "guests": [
+    "rabbit",
+    "cat",
+    "dog",
+    "bear"
+   ],
+   "music": "party"
+  }
+ ],
+ "variants": [
+  {
+   "cream": {
+    "color": "#FFF6EA",
+    "bakedColor": "#FFF6EA",
+    "edge": "#E8CDB4",
+    "shine": "#FFFFFF"
+   },
+   "deco": {
+    "items": [
+     "strawberry",
+     "blueberry",
+     "star"
+    ]
+   },
+   "share": {
+    "guests": [
+     "cat",
+     "pig",
+     "dog",
+     "bear"
+    ]
+   }
+  },
+  {
+   "cream": {
+    "color": "#FFB9C8",
+    "bakedColor": "#FFB9C8",
+    "edge": "#E0839B",
+    "shine": "#FFE1E8"
+   },
+   "deco": {
+    "items": [
+     "kiwi",
+     "banana",
+     "star"
+    ]
+   },
+   "share": {
+    "guests": [
+     "rabbit",
+     "cat",
+     "dog",
+     "bear"
+    ]
+   }
+  },
+  {
+   "cream": {
+    "color": "#8A5638",
+    "bakedColor": "#8A5638",
+    "edge": "#663A22",
+    "shine": "#B98260"
+   },
+   "deco": {
+    "items": [
+     "strawberry",
+     "banana",
+     "star"
+    ]
+   },
+   "share": {
+    "guests": [
+     "pig",
+     "panda",
+     "rabbit",
+     "bear"
+    ]
+   }
+  },
+  {
+   "cream": {
+    "color": "#BFE3C0",
+    "bakedColor": "#BFE3C0",
+    "edge": "#8DBD92",
+    "shine": "#E3F6E3"
+   },
+   "deco": {
+    "items": [
+     "orange",
+     "blueberry",
+     "strawberry"
+    ]
+   },
+   "share": {
+    "guests": [
+     "rabbit",
+     "panda",
+     "cat",
+     "bear"
+    ]
+   }
+  }
+ ]
+}

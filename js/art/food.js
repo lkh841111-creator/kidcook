@@ -1,5 +1,6 @@
 // 피자·토핑·썰기 재료·접시. 피자 좌표계: 중심 0,0, 반지름 200, 소스 165.
 import {INK,CREAM,WHITE,C,P,El,R,G,A,limb,smooth,wob,uid} from './base.js';
+import {TOP2,BIG_IDS,top2,prep2,sil2,whole2} from './produce.js';
 
 function pep(k=1,n=32,L=[57,47,52,44],V=39){
   return smooth(Array.from({length:n},(_,i)=>{const t=2*Math.PI*i/n,q=Math.floor(t/(Math.PI/2)+1e-9)%4,f=Math.sin(2*t)**2,r=(V+(L[q]-V)*f**.7)*k;return[r*Math.cos(t)*1.06,r*Math.sin(t)*.97]}));
@@ -16,6 +17,7 @@ const seed=(x,y,q=0,f='#FFE08A',a=5,b=3.6)=>El(x,y,a,b,f,null,7,q?`transform="ro
 
 /** 토핑 한 개(중심 0,0, 반지름 약 60). halo: 둘레의 크림색 띠 */
 export function topping(id,{baked=false,halo=true}={}){
+  if(TOP2.includes(id)) return A(`a-topping t-${id}`,top2(id,{baked,halo}));
   const h=d=>halo?P(d,'none',CREAM,17):''; let o;
   if(id==='cheese'&&baked) o=P(MELT,'none','#E98A34',17)+P(MELT,'#FFD257')+P('M-46,32 C-20,37 20,33 50,30','none','#F6B63C',7)+P('M-42,10 C-28,-2 -10,-14 4,-27','none','#FFF0B4',8)+P('M22,-34 C38,-42 50,-32 45,-19 C40,-8 24,-10 18,-18 C14,-24 16,-31 22,-34 Z M-16,14 C-8,8 4,12 2,20 C0,27 -14,26 -18,21 C-19,18 -18,16 -16,14 Z','#F2A03A',null);
   else if(id==='cheese') o=h(CHZ)+P(CHZ,C.cheese)+P('M-52,24 L50,24 L52,33 Q50,37 38,37 L-42,37 Q-56,36 -52,24 Z',C.cheeseD,null)+P(CHZ)+P('M-36,14 L28,-34','none',C.cheeseL,7)+El(24,-6,10,10,C.cheeseD,null)+El(-8,10,8,7,C.cheeseD,null);
@@ -85,9 +87,17 @@ function paprika(n){
   return part(r,-94,-68,1.02,-12)+part(r,94,-72,1.02,24)+part(r,-94,72,1.02,50)+part(r,96,68,1.02,-22)+part(r,0,2,1.1,8)+seed(-8,-112,20,'#F3C04B')+seed(16,112,-40,'#F3C04B')+seed(-18,122,50,'#F3C04B');
 }
 /** 썰기 재료. state 0 통째, 1 갈라짐, 2 반쪽 둘, 3 조각 다섯 */
-export const prep=(id,state=0)=>({tomato,mushroom,paprika}[id])(Math.max(0,Math.min(3,state|0)));
+const PREP1={tomato,mushroom,paprika};
+export const prep=(id,state=0)=>{const n=Math.max(0,Math.min(3,state|0));return PREP1[id]?PREP1[id](n):BIG_IDS.includes(id)&&!FARM.includes(id)?prep2(id,n):topping(id);};
+const FARM=['egg','milk','flour'];
+/** 통째 재료 하나(중심 0,0, 반지름 약 62) */
+export function whole(id){
+  if(PREP1[id]) return A(`a-whole w-${id}`,G(PREP1[id](0).replace(/<ellipse[^>]*#C68243[^>]*>/,'').replaceAll('stroke-width="8"','stroke-width="13.5"').replaceAll('stroke-width="3.8"','stroke-width="6.4"'),0,2,.53));
+  return A(`a-whole w-${id}`,BIG_IDS.includes(id)?whole2(id):topping(id,{halo:false}));
+}
 /** 그릇 안 자리표. filled 면 색이 찬 재료(중심 0,0, 반지름 약 60) */
 export function silhouette(id,filled=false){
+  if(BIG_IDS.includes(id)) return sil2(id,filled);
   if(filled) return A(`a-fill t-${id}`,id==='mushroom'?topping(id,{halo:false}):id==='paprika'?P(PEP,C.green)+P(PEPL,'none',C.greenD,5)+P('M-39,-4 C-40,-14 -36,-19 -30,-20','none','#A9DB79',6)+P(STEM,'#79BF66',INK,6):id==='tomato'?G(P(TB,C.tomato,INK,15)+P('M-88,-14 C-86,-40 -74,-52 -56,-56','none','#FF9C84',18)+G(P('M0,-4 C-18,-20 -46,-20 -60,0 C-42,4 -32,10 -28,28 C-15,19 -6,22 0,38 C6,22 15,19 28,28 C32,10 42,4 60,0 C46,-20 18,-20 0,-4 Z',C.green,INK,11)+P('M0,-6 L6,-26','none',INK,18),0,-62,1.15),0,6,.45):topping(id,{halo:false}));
   const M='#A3BBCA';
   if(id==='tomato') return El(0,8,50,42,M,null)+P('M0,-26 L-26,-38 M0,-26 L26,-38 M0,-26 L0,-50','none',M,11);
@@ -107,10 +117,13 @@ export function dough({baked=false}={}){
 /** 가득 찬 소스 */
 export const sauceFull=({baked=false,color}={})=>P(wob(baked?166:163,3,baked?.018:.02),color||(baked?C.sauceB:C.sauce),null)+P(SHINE,'none',baked?C.sauceBL:C.sauceL,10);
 const SETQ=[['cheese',-114,-44,-6],['mushroom',-50,-120,-18],['paprika',56,-120,20],['cheese',124,-60,16],['mushroom',-118,46,-20],['paprika',-52,118,0],['cheese',62,124,6],['mushroom',118,50,18],['paprika',-40,-46,10],['mushroom',46,-38,12],['cheese',-42,42,-14],['paprika',42,48,24]];
+const MELTP=wob(150,4,.03,18),basil=()=>P('M0,26 C-20,12 -18,-14 0,-28 C18,-14 20,12 0,26 Z',C.green,INK,6)+P('M0,16 L0,-14','none','#A9DB79',4);
 /** 견본 피자(시작 화면, 그림표용). 아이가 만든 피자는 dishView 가 그린다. */
-export function samplePizza({n=12,baked=false,size=.72}={}){
+export function samplePizza({n=12,baked=false,size=.72,herb=baked}={}){
   let L=SETQ.slice(0,n); if(baked) L=[...L.filter(t=>t[0]==='cheese'),...L.filter(t=>t[0]!=='cheese')];
-  return dough({baked})+sauceFull({baked})+L.map(([k,x,y,r])=>G(topping(k,{baked}),x,y,size,r)).join('');
+  // 구운 견본: 노릇하게 녹은 치즈가 깔리고 토마토와 바질이 올라간다
+  const melt=baked?P(MELTP,'#F2A03A',null)+P(MELTP,'#FFD257','#F6B63C',5,'transform="scale(.975)"')+P('M-104,-46 Q-66,-112 8,-112 M108,18 Q104,70 60,98 M-98,62 Q-70,104 -30,118','none','#FFF0B4',9)+[[-8,-82,13,9],[92,14,11,8],[-84,8,12,9],[10,92,12,8],[78,-88,9,7],[-76,-92,8,6]].map(([x,y,a,b])=>El(x,y,a,b,'#F0A63C',null)).join(''):'';
+  return dough({baked})+sauceFull({baked})+melt+L.map(([k,x,y,r])=>G(baked&&k==='cheese'?El(0,0,57,55,CREAM,CREAM,15)+tomatoSlice().replace(/<ellipse[^>]*#C68243[^>]*>/,''):topping(k,{baked}),x,y,size,r)).join('')+(herb?[[-8,-88,-30],[96,0,70],[-4,84,150],[-92,6,-100]].map(([x,y,r])=>G(basil(),x,y,.9,r)).join(''):'');
 }
 const SGN=q=>[q%2?1:-1,q<2?-1:1];
 /** 4등분 부채꼴 path. 모서리가 피자 중심(0,0) */
@@ -134,6 +147,7 @@ export function plate({crumbs=false,rx=78,ry=19}={}){
 /** 조각이 떠난 자리의 부스러기(0 0 100 100) */
 export const crumbs=()=>[[46,60,3.6,'#D9B98C'],[62,50,2.6,'#D9B98C'],[58,70,2.2,'#D99A86']].map(([x,y,a,f])=>El(x,y,a,+(a*.65).toFixed(1),f,null)).join('');
 /** 나무 숟가락. 볼이 0,0, 자루는 오른쪽 위 */
-export function spoon({sauce=true}={}){
-  return limb('M30,-34 L170,-196',30,C.woodD)+El(0,0,46,54,C.wood,INK,8,'transform="rotate(40)"')+El(-3,3,32,40,sauce?C.sauce:C.woodD,null,7,'transform="rotate(40 -3 3)"')+(sauce?P('M-22,-6 Q-18,-24 -2,-28','none',C.sauceL,8):'');
+/** color 를 주면 그 색(크림 등)이 담긴다 */
+export function spoon({sauce=true,color=null}={}){
+  return limb('M30,-34 L170,-196',30,C.woodD)+El(0,0,46,54,C.wood,INK,8,'transform="rotate(40)"')+El(-3,3,32,40,sauce?color||C.sauce:C.woodD,null,7,'transform="rotate(40 -3 3)"')+(sauce?P('M-22,-6 Q-18,-24 -2,-28','none',color?WHITE:C.sauceL,8,color?'opacity=".6"':''):'');
 }

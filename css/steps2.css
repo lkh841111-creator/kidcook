@@ -1,0 +1,88 @@
+/* 2차 놀이 단계: pick wash knead mix blend pour candle. 자리는 js 가 정하고 여기는 겹침과 되풀이 움직임만 */
+.st2-toss,.st2-star,.st2-paper,.st2-rise,.st2-bug,.st2-basket,.st2-pal,.st2-wait,.st2-float,.st2-bubble,.st2-worm,.st2-jug,.st2-stream,.st2-wind,.st2-dim,.st2-pals{position:absolute}
+.st2-toss,.st2-star,.st2-paper,.st2-rise,.st2-wind,.st2-dim,.st2-worm,.st2-stream{pointer-events:none}
+.st2-toss{z-index:20;will-change:transform}
+.st2-star{z-index:28}
+.st2-paper{z-index:26;will-change:transform}
+.st2-rise{z-index:18}
+.st2-rise.is-back{z-index:-1}
+.st2-wind{z-index:19}
+.st2-basket,.st2-wait,.st2-jug,.st2-bug{cursor:pointer;touch-action:none}
+:is(.st2-basket,.st2-wait,.st2-jug,.st2-bug,.st2-pals)>*{pointer-events:none}
+.st2-basket{z-index:3}
+.st2-wait{z-index:3;transition:transform .12s ease-out}
+.st2-wait.is-pressed{transform:scale(.92)}
+
+.st2-pals{z-index:2;visibility:hidden;cursor:pointer;touch-action:none}
+.st2-pals.is-up{visibility:visible}
+
+:is(.st2-pal,.st-bear,.st-paws){transition:opacity .2s}
+.is-helping :is(.st2-pal,.st-bear,.st-paws){opacity:0}
+
+/* 수확 */
+.st-pick .hit{z-index:2}
+.st2-plant{transform-origin:50% 92%}
+.st2-pal{z-index:1}
+.st2-bug{z-index:6;will-change:transform}
+.st2-bug>div{width:100%;height:100%}
+.st2-wings{transform-box:fill-box;transform-origin:50% 60%;animation:st2-flap .32s ease-in-out infinite alternate}
+.st2-worm{overflow:hidden}
+
+.st2-bird{z-index:14}
+.st2-load{position:absolute;left:-10%;top:44%;width:50%;height:50%}
+.st2-wing{transform-box:fill-box;transform-origin:10% 90%;animation:st2-wing .26s ease-in-out infinite alternate}
+.is-march .st2-pal{z-index:5}
+.is-march .st2-basket{z-index:6}
+
+/* 씻기 */
+.st2-rinse{position:absolute;left:12.4%;top:15%;width:75.2%;height:71.5%;border-radius:18%;overflow:hidden;z-index:6}
+.st2-rinse>div{width:100%;height:120%}
+.st2-float{transition:left .6s ease-out,top .6s ease-out}
+.st2-bob{animation:st2-bob 2.7s ease-in-out var(--d,0s) infinite}
+.st2-duck .st2-bob{animation-duration:2.1s}
+.st2-bubble>div{animation:st2-bob 1.9s ease-in-out infinite}
+
+/* 반죽 */
+.st2-grow{transition:transform .2s ease-out}
+.st2-pin{z-index:4;transition:transform .34s cubic-bezier(.35,0,.3,1),opacity .2s}
+.st2-chef{z-index:5;opacity:0;transition:opacity .2s}
+.st-knead.is-toss [data-hit=dough]{z-index:6}
+.st-knead.is-toss .st-bear,.st-knead.is-toss .st-paws{opacity:0}
+.st-knead :is(.st-bear,.st-paws){transition:opacity .2s}
+
+/* 섞기, 갈기 */
+.st2-face{opacity:0;transition:opacity .2s}
+.st2-face.is-on{opacity:1}
+.st2-whisk{opacity:0;z-index:4}
+.st2-whisk.is-on{opacity:1}
+.st2-jar{transform-origin:50% 96%}
+.is-whirl .st2-jar{animation:st2-whirl .17s linear infinite}
+.is-whirl .a-juice{transform-origin:50% 100%;animation:st2-slosh .3s ease-in-out infinite}
+.a-button{transition:transform .07s ease-out}
+.is-push .a-button{transform:scale(.84)}
+.st-blend .a-lid{transition:transform .2s ease-in,opacity .1s}
+.st-blend.is-open .a-lid{transform:translateY(-130%) rotate(-10deg);opacity:0}
+
+/* 따르기 */
+.st2-jug{z-index:12;transition:transform .28s cubic-bezier(.4,0,.3,1)}
+.st2-jug.is-out{z-index:16;pointer-events:none}
+.st2-stream{z-index:8;border:solid #3A2540;border-width:0 3px;border-radius:0 0 8px 8px;transform-origin:50% 0;transform:scaleY(0);opacity:0}
+.st2-stream.is-on{transform:none;opacity:1;transition:transform .12s ease-in}
+
+/* 촛불 */
+.st2-balloon{z-index:22}
+.st2-dim{inset:-80px;background:radial-gradient(circle at 50% 45%,rgba(40,34,80,0) 18%,rgba(40,34,80,.42) 75%);opacity:0;transition:opacity .6s}
+.st-candle .a-flame{transform-box:fill-box;transform-origin:50% 100%;animation:st2-flame 1.1s ease-in-out infinite alternate}
+.st-candle .a-candle:nth-of-type(2n) .a-flame{animation-delay:-.5s}
+.st2-windy .a-flame{animation:st2-wind .52s ease-out}
+
+@keyframes st2-flap{from{transform:scaleX(1)}to{transform:scaleX(.45)}}
+@keyframes st2-wing{from{transform:rotate(-16deg)}to{transform:rotate(34deg) scaleY(.7)}}
+@keyframes st2-bob{0%,100%{transform:translateY(-2.5%) rotate(-3deg)}50%{transform:translateY(3%) rotate(3deg)}}
+@keyframes st2-whirl{0%,100%{transform:translate(0,0)}25%{transform:translate(-.5%,.3%)}75%{transform:translate(.5%,-.3%)}}
+@keyframes st2-slosh{0%,100%{transform:skewX(-3deg)}50%{transform:skewX(3deg) scaleY(1.03)}}
+@keyframes st2-flame{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(.93,1.09) rotate(3deg)}}
+@keyframes st2-wind{0%,100%{transform:none}30%{transform:rotate(var(--wind,20deg)) scale(.9,.8)}65%{transform:rotate(calc(var(--wind,20deg)*-.3))}}
+
+.reduce-motion :is(.st2-wings,.st2-wing,.st2-bob,.st2-bubble>div,.st2-jar,.a-juice,.a-flame){animation:none!important}
+.reduce-motion :is(.st2-float,.st2-pin,.st2-jug,.st2-stream,.st2-dim){transition-duration:.01s!important}

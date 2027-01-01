@@ -18,7 +18,7 @@ export function questionText(q) {
   return `${q.map((n) => KO[n]).join(', ')}${[2, 4, 5, 9].includes(q[2]) ? '를' : '을'} 차례로 누르세요`;
 }
 
-const LABEL = { prep: '준비', sauce: '소스', topping: '토핑', bake: '굽기', share: '먹이기' };
+const LABEL = { pick: '재료 따기', wash: '씻기', knead: '반죽', mix: '섞기', cream: '크림', deco: '꾸미기', candle: '촛불', blend: '갈기', pour: '따르기', prep: '썰기', sauce: '소스', topping: '토핑', bake: '굽기', share: '먹이기' };
 /** 관찰 요약 표에 넣을 값. 가장 최근에 마친 기록을 쓴다. */
 export function observe(steps, summary) {
   return steps.map((s) => {
@@ -127,18 +127,18 @@ export function create(ctx, { mode = 'menu' } = {}) {
   function menu() {
     const st = audio.state(), session = ctx.session.summary(), rows = observe(ctx.recipe?.steps ?? [], session);
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    const td = (k) => rows.map((r) => `<td>${r[k]}</td>`).join('');
     const col1 = `<section class="sc-card">
         ${toggle('sound', '소리')}
+        ${toggle('music', '배경음악', sub('이 메뉴를 닫으면 들려요'))}
         ${toggle('ignoreMute', '무음 모드여도 소리 내기', navigator.audioSession ? '' : sub('이 기기에서는 바꿀 수 없어요'))}
         ${row('소리 다시 켜기', sub('소리가 사라졌을 때', 'pm-sound'), act('restart', '다시 켜기'))}
-        ${st.voice === 'files' ? '' : '<p class="pm-note" data-note="voice">아직 녹음 전이라 기기 음성이 임시로 나와요.</p>'}
+        ${st.voice === 'files' ? '' : '<p class="pm-note" data-note="voice">친구들은 자기들만의 말로 옹알옹알 이야기해요. 뜻은 화면 자막에 나오니 읽어 주세요.</p>'}
       </section>
       <section class="sc-card pm-limit"><h2>쉬는 시간까지 판 수</h2><p class="pm-note">쉬는 시간은 30분이에요. 하루에 얼마나 할지는 보호자가 정해 주세요.</p></section>
       <section class="sc-card">${row('처음으로 가기', '', act('home', '처음으로'))}</section>
       <section class="sc-card pm-obs"><table><caption>관찰 요약 <span>저장 안 함</span></caption>
-        <tr><th scope="col">단계</th>${rows.map((r) => `<th scope="col">${r.label}</th>`).join('')}</tr>
-        <tr><th scope="row">시간(초)</th>${td('sec')}</tr><tr><th scope="row">곰 도움</th>${td('help')}</tr></table>
+        <tr><th scope="col">단계</th><th scope="col">시간(초)</th><th scope="col">곰 도움</th></tr>
+        ${rows.map((r) => `<tr><th scope="row">${r.label}</th><td>${r.sec}</td><td>${r.help}</td></tr>`).join('')}</table>
         <p class="pm-note">${session.length ? `가장 최근에 마친 기록이에요. 앱을 켠 뒤 ${ctx.session.rounds}판 했어요.` : '한 단계를 마치면 여기에 보여요.'} 앱을 닫으면 지워져요.</p></section>`;
     const col2 = `<section class="sc-card">
         ${more('home', '홈 화면 추가', standalone ? sub('지금 홈 화면 앱으로 열려 있어요') : '', `<ol>
@@ -152,21 +152,21 @@ export function create(ctx, { mode = 'menu' } = {}) {
           <li><span>이 놀이를 연 뒤 옆쪽 버튼을 세 번 누르고 ‘시작’ 버튼을 누르세요. 홈 버튼이 있는 기기는 홈 버튼을 세 번 누르세요.</span></li>
           <li><span>끝낼 때는 같은 버튼을 세 번 누르고 암호를 넣으세요.</span></li></ol><p>‘옵션’에서 사용 시간도 정할 수 있어요.</p>`)}
         ${more('safety', '실제 주방과 반려동물 음식 주의', '', `<p>진짜 오븐과 칼, 뜨거운 음식은 어른이 다뤄 주세요. 이 놀이가 주방 안전 교육을 대신하지는 않아요.</p>
-          <p>놀이에서는 동물 친구들이 피자를 먹지만, 진짜 피자에는 양파나 마늘처럼 반려동물에게 해로운 재료가 들어갈 수 있어요. 반려동물에게 사람 음식을 주지 않도록 알려 주세요.</p>`)}
+          <p>놀이에서는 동물 친구들이 피자, 주스, 케이크를 먹지만, 진짜 음식에는 양파, 마늘, 초콜릿처럼 반려동물에게 해로운 재료가 들어갈 수 있어요. 반려동물에게 사람 음식을 주지 않도록 알려 주세요.</p>`)}
       </section>
       <section class="sc-card">
         ${more('version', '버전', sub('', 'pm-version'), `<p>놀이하는 동안에는 바뀌지 않아요. 새 버전은 받은 뒤 시작 화면에서 바뀌어요.</p>${act('update', '새 버전 확인')}`)}
         ${more('privacy', '개인정보', sub('GitHub는 방문자의 IP 주소를 보안 목적으로 기록합니다.'), `<p>이 놀이는 이름, 나이, 사진, 위치, 사용 기록을 모으거나 보내지 않아요. 광고, 분석 도구, 쿠키, 마이크, 카메라도 쓰지 않아요.</p>
           <p>기기에는 부모 설정, 안내를 본 표시, 판 수와 쉬는 시각, 놀이 파일만 저장해요.</p><p>놀이가 올라가 있는 GitHub는 방문자의 IP 주소를 보안 목적으로 기록해요.</p>`)}
         ${more('credit', '자료 출처', '', `<p><b>글꼴</b> Jua. Copyright 2018 The Jua Project Authors. SIL Open Font License 1.1에 따라 쓰는 글자만 줄여 넣었어요.</p>
-          <p><b>그림과 효과음</b> 이 놀이를 위해 새로 만들었어요.</p>${act('license', '글꼴 라이선스 전문')}<pre class="pm-lic" tabindex="0" hidden></pre>`)}
+          <p><b>그림, 음악, 말소리, 효과음</b> 이 놀이를 위해 새로 만들었어요.</p>${act('license', '글꼴 라이선스 전문')}<pre class="pm-lic" tabindex="0" hidden></pre>`)}
       </section>`;
     root.innerHTML = `<h1 class="jua sc-title" tabindex="-1">부모 메뉴</h1>${closeBtn()}
       <div class="pm scroll" tabindex="0" role="region" aria-label="부모 메뉴 목록"><div class="pm-col">${col1}</div><div class="pm-col">${col2}</div></div>`;
 
     const setText = (id, t) => { const el = $('#' + id); if (el && el.textContent !== t) el.textContent = t; };
     tap('[data-hit="close"]', onClose);
-    for (const key of ['sound', 'ignoreMute']) {
+    for (const key of ['sound', 'music', 'ignoreMute']) {
       const b = $(`[data-hit="set-${key}"]`);
       b.setAttribute('aria-checked', String(settings.get(key)));
       tap(b, () => {
@@ -174,7 +174,7 @@ export function create(ctx, { mode = 'menu' } = {}) {
         settings.set(key, on);
         b.setAttribute('aria-checked', String(on));
         if (key === 'sound') setText('pm-sound', '소리가 사라졌을 때');
-        if (on) clock.after(80, () => audio.sfx('greet')); // 바로 들어 보게
+        if (on && key !== 'music') clock.after(80, () => audio.sfx('greet')); // 바로 들어 보게
       });
     }
     tap('[data-hit="restart"]', () => {

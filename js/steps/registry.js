@@ -2,6 +2,13 @@
 // rects: 이 단계가 쓰는 layout() 의 화면 이름.
 const TYPES = {
   tapPrep: { load: () => import('./tapPrep.js'), rects: 'prep' },
+  pick: { load: () => import('./pick.js'), rects: 'pick' },
+  wash: { load: () => import('./wash.js'), rects: 'sauce' },
+  knead: { load: () => import('./knead.js'), rects: 'sauce' },
+  mix: { load: () => import('./mix.js'), rects: 'sauce' },
+  blend: { load: () => import('./blend.js'), rects: 'sauce' },
+  pour: { load: () => import('./pour.js'), rects: 'topping' },
+  candle: { load: () => import('./candle.js'), rects: 'sauce' },
   spread: { load: () => import('./spread.js'), rects: 'sauce' },
   place: { load: () => import('./place.js'), rects: 'topping' },
   cook: { load: () => import('./cook.js'), rects: 'bake' },

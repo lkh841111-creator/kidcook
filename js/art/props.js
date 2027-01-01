@@ -17,7 +17,7 @@ export function bell(state='on'){
   return (state==='glow'?glow(87.5):'')+El(0,3,f,f,dim?'#7F94A3':INK,null)+El(0,0,f,f,dim?'#DCE7EE':C.sun,dim?'#7F94A3':INK,5)+G(A('a-bell',b),0,-1.75,87.5/150,0,dim?'opacity=".55"':'');
 }
 /** 토핑 쟁반 한 칸(중심 0,0, 칸 175 기준). id 없으면 빈 칸 */
-export const tray=id=>G(R(4,10,167,163,35,C.wellD,INK,5)+R(4,4,167,157,35,C.well,INK,5),-87.5,-87.5)+(id?G(A('a-item',topping(id)),0,-3,1.14):'');
+export const tray=id=>G(R(4,10,167,163,35,C.wellD,INK,5)+R(4,4,167,157,35,C.well,INK,5)+R(17,16,141,131,25,'#5C8AC2')+R(17,20,141,127,25,'#7BA9DD')+El(87.5,86,54,48,'#8DB8E6',null)+P('M24,54 Q24,24 52,23','none','#CFE3F7',6)+P('M150,118 Q150,140 126,141','none','#93BCEA',5),-87.5,-87.5)+(id==='paprika'?El(0,-3,36,34,C.cream,null):'')+(id?G(A('a-item',topping(id)),0,-3,1.14):'');
 /** 시범 손. 손가락 끝이 0,0 */
 export const hand=()=>A('a-hand',P('M-20,160 L74,160 L82,214 L-26,214 Z',C.teal)+R(-30,152,114,26,11,WHITE,INK,7)
   +P('M-15,16 C-15,-6 15,-6 15,16 L15,64 C22,54 40,56 43,68 C50,60 66,64 67,78 C76,74 88,82 87,96 L85,126 C82,152 64,166 40,166 L12,166 C-8,166 -20,156 -30,140 L-55,102 C-62,88 -46,78 -34,88 L-15,106 Z','#FFE3CB',INK,8)+P('M15,64 L15,92 M43,70 L43,94 M67,80 L66,100','none',INK,6)+P('M-6,10 Q0,4 6,10','none','#F2A98F',5));
