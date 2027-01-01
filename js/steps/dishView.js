@@ -7,17 +7,23 @@ const { G } = art;
 
 /** 요리 그림 문자열. baked 를 안 주면 dish.stage 를 따른다. upTo: 이 단계 id 의 층까지만 */
 export function renderDish(dish, { baked = dish.stage === 'baked', upTo } = {}) {
-  let out = art.dough({ baked });
+  const cake = dish.base === 'cake';
+  let out = cake ? art.cakeBase({ baked }) : art.dough({ baked });
   for (const layer of dish.layers) {
     if (layer.kind === 'fill') {
-      if (layer.coverage >= 1) out += art.sauceFull({ baked, color: baked ? layer.bakedColor : layer.color });
+      if (layer.coverage >= 1) out += cake ? art.creamFull({ color: layer.color, shine: layer.shine }) + piping(layer.color, layer.shine) : art.sauceFull({ baked, color: baked ? layer.bakedColor : layer.color });
     } else if (layer.kind === 'items') {
-      for (const t of sortItems(layer.items, baked)) out += itemSvg(t, baked);
+      for (const t of sortItems(layer.items, baked && !cake)) out += itemSvg(t, baked && !cake);
     }
     if (upTo && layer.step === upTo) break;
   }
   return out;
 }
+// 케이크 둘레에 짜 올린 크림. 피자 테두리와 한눈에 구별된다
+const piping = (color, shine = '#FFFFFF') => Array.from({ length: 18 }, (_, i) => {
+  const a = (i / 18) * Math.PI * 2, x = (Math.cos(a) * 172).toFixed(1), y = (Math.sin(a) * 172).toFixed(1);
+  return `<circle cx="${x}" cy="${y}" r="29" fill="${color}" stroke="${art.INK}" stroke-width="6"/><path d="M${x - 11},${y - 5} q9,-13 21,-5" fill="none" stroke="${shine}" stroke-width="6" stroke-linecap="round"/>`;
+}).join('');
 // 녹은 치즈는 퍼지므로 버섯·파프리카 아래에 깐다
 export const sortItems = (items, baked) => baked
   ? [...items.filter((t) => t.id === 'cheese'), ...items.filter((t) => t.id !== 'cheese')] : items;

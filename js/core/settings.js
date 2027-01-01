@@ -1,11 +1,13 @@
 // 기기에 남기는 값은 여기 있는 것이 전부다. 저장 이름에 경로를 넣어 같은 계정의 다른 사이트와 섞이지 않게 한다.
 export const DEFAULTS = {
-  sound: true, ignoreMute: false, limit: 3, guideSeen: false,
-  rounds: 0, lastDone: 0, restFrom: 0, restUntil: 0,
+  sound: true, music: true, ignoreMute: false, limit: 3, guideSeen: false,
+  plays: {}, rounds: 0, lastDone: 0, restFrom: 0, restUntil: 0,
 };
 const time = (v) => Number.isFinite(v) && v >= 0;
 const VALID = {
   sound: (v) => typeof v === 'boolean',
+  music: (v) => typeof v === 'boolean',
+  plays: (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((n) => Number.isInteger(n) && n >= 0), // 요리별 판 수. 재료를 돌려 가며 내는 데만 쓴다
   ignoreMute: (v) => typeof v === 'boolean',
   limit: (v) => v === 0 || v === 1 || v === 3,
   guideSeen: (v) => typeof v === 'boolean',

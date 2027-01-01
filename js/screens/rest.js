@@ -47,7 +47,7 @@ export function create(ctx, { unlocked = false, again = false } = {}) {
       root.dataset.screen = 'rest';
       root.innerHTML = `<button type="button" class="rs-all" data-hit="rest-bed" aria-label="잠든 친구들. 지금은 쉬는 시간이에요"></button>
         <span class="rs-bed" aria-hidden="true"></span>
-        ${unlocked ? `<button type="button" class="hit rs-btn rs-more" data-hit="rest-more"><i>${art.wrap(art.samplePizza({ baked: true }), art.VB.pizza)}</i><span class="jua">한 판 더</span></button>
+        ${unlocked ? `<button type="button" class="hit rs-btn rs-more" data-hit="rest-more"><i>${art.wrap(art.samplePizza({ n: 8, baked: true, size: 0.84 }), art.VB.pizza)}</i><span class="jua">한 판 더</span></button>
         <button type="button" class="hit rs-btn rs-end" data-hit="rest-end"><i>${art.wrap(art.moonIcon(), '-34 -34 68 68')}</i><span class="jua">오늘은 끝</span></button>` : ''}`;
       bedEl = root.querySelector('.rs-bed');
       buttons = [...root.querySelectorAll('.rs-btn')];

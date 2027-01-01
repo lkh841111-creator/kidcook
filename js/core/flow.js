@@ -2,7 +2,7 @@
 import { layout, supported } from './layout.js';
 import { createClock } from './clock.js';
 import { createHint } from './hint.js';
-import { newDish } from './recipe.js';
+import { mixColor, newDish, resolveRecipe } from './recipe.js';
 import { stepRects } from '../steps/registry.js';
 
 export const FINISH_MS = 5000, IDLE_MS = 60000, ROTATE_MS = 300;
@@ -14,14 +14,14 @@ export function nextState(state, event, info = {}) {
     case 'BOOT:fail': return 'ERROR';
     case 'ERROR:retry': return 'BOOT';
     case 'GUIDE:done': return 'TITLE';
-    case 'TITLE:done': return info.recipes > 1 ? 'SELECT' : 'STEP';
+    case 'TITLE:done': return info.resting ? 'REST' : info.recipes > 1 ? 'SELECT' : 'STEP';
     case 'SELECT:done': return 'STEP';
     case 'STEP:done': return info.step + 1 < info.steps ? 'STEP' : 'FINISH';
     case 'FINISH:done': return info.resting ? 'REST' : 'TITLE';
     case 'REST:expired': case 'REST:more': return 'TITLE';
     case 'REST:unlocked': case 'REST:end': return 'REST';
   }
-  if (event === 'home' && state !== 'BOOT' && state !== 'ERROR') return 'TITLE';
+  if (event === 'home' && state !== 'BOOT' && state !== 'ERROR') return info.resting ? 'REST' : 'TITLE';
   if (event === 'fail') return 'ERROR';
   return null; // 모르는 사건은 무시
 }
@@ -41,12 +41,13 @@ export function createPauses(onChange) {
 export function createFlow({
   view, audio, input, settings, session, rounds,
   clock = createClock(), uiClock = createClock(),
-  loadScreen, loadStep, screenNames = [], loadRecipe, recipeIds = ['pizza'], loadArt = async () => ({}),
+  loadScreen, loadStep, screenNames = [], loadRecipe, recipeIds = ['pizza', 'juice', 'cake'], loadArt = async () => ({}),
   onTitle = () => {}, updateInfo = {}, version = '', reload = () => {},
   setT = (f, ms) => setTimeout(f, ms),
 }) {
   let state = 'BOOT', step = -1, token = 0, cur = null, overlay = null, small = null;
   let recipes = [], recipe = null, dish = null, art = {}, bootFails = 0;
+  const played = new Set(); // 이번에 한 번이라도 끝낸 요리(첫 판에만 손 시범)
   let touchedTitle = false, lastTouch = 0, queued = null, changing = false, rotateJob = 0, goodSize = null;
   const modules = { screen: new Map(), step: new Map() };
 
@@ -105,7 +106,7 @@ export function createFlow({
       audio: isOverlay ? { ...audio, voice: (id) => audio.voice(id, { force: true }) } : audio,
       input: myInput, clock: myClock, hint: null,
       reducedMotion: view.reducedMotion(),
-      firstRound: session.rounds === 0, round: session.rounds,
+      firstRound: !played.has(recipe?.id), round: session.rounds, weather: art.WEATHERS?.[session.rounds % art.WEATHERS.length],
       setBackground(v, o = {}) { layer.background(v, o); if (scr === cur && lockVisible()) view.lock(true, layer.night); },
       done(result) {
         if (!scr.alive || scr.finished) return;
@@ -155,7 +156,7 @@ export function createFlow({
     const my = ++token, old = cur;
     input.releaseDrag();
     kill(old);
-    input.reset();
+    input.reset({ keepHold: true }); // 보호자가 자물쇠를 누르고 있는 중이면 이어진다
     queued = null;
     changing = true;
     input.hold(true);
@@ -202,6 +203,8 @@ export function createFlow({
     state = to;
     lastTouch = clock.now();
     pauses.remove('idle');
+    const tune = { GUIDE: null, ERROR: null, TITLE: 'title', SELECT: 'title', FINISH: 'party', REST: 'night' }[to];
+    if (tune !== undefined) audio.music?.(tune);
     switch (to) {
       case 'BOOT': return boot();
       case 'ERROR':
@@ -223,10 +226,10 @@ export function createFlow({
           onDone: (id) => { recipe = recipes.find((r) => r.id === id) ?? recipes[0]; send('done'); },
         });
       case 'STEP':
-        if (from !== 'STEP') { step = 0; dish = newDish(recipe); } else step++;
+        if (from !== 'STEP') { step = 0; pickVariant(payload.variant); dish = newDish(recipe); } else step++;
         return showStep();
       case 'FINISH':
-        if (event === 'done') { rounds.complete(); }
+        if (event === 'done') { rounds.complete(); played.add(recipe.id); }
         return show({
           name: 'finish', key: 'finish', load: screen('finish'), onDone: () => send('done'),
           shown: (scr) => { scr.clock.after(FINISH_MS, () => scr.ctx.done()); if (event === 'done') session.round(); },
@@ -242,8 +245,16 @@ export function createFlow({
     }
   }
 
+  // 같은 요리도 판마다 재료와 손님이 바뀐다
+  function pickVariant(n) {
+    const base = recipes.find((r) => r.id === recipe.id) ?? recipe, plays = settings.get('plays') ?? {};
+    recipe = resolveRecipe(base, n ?? plays[base.id] ?? 0);
+    if (n === undefined) settings.patch({ plays: { ...plays, [base.id]: (plays[base.id] ?? 0) + 1 } });
+  }
+
   function showStep() {
     const cfg = recipe.steps[step];
+    audio.music?.(cfg.music ?? 'cook');
     return show({
       name: cfg.id, key: stepRects(cfg.type), stepCfg: cfg, config: cfg, load: () => getModule('step', cfg.type),
       onDone: () => {
@@ -368,6 +379,7 @@ export function createFlow({
   input.holdTarget(view.lockButton, { ms: 2000, onHold: openGate, onShort: () => view.lockHint() });
   settings.subscribe((k, v) => {
     if (k === 'sound') audio.setEnabled(v);
+    if (k === 'music') audio.setMusicEnabled?.(v);
     if (k === 'ignoreMute') audio.setIgnoreMute(v);
   });
 
@@ -392,17 +404,18 @@ export function createFlow({
     openGate, closeGate,
     // 업데이트를 적용해도 되는 순간: 시작 화면에 막 들어와 아직 만지기 전
     get canUpdate() { return state === 'TITLE' && !touchedTitle && !overlay && !small && !pauses.on && !changing; },
-    get state() { return { name: state, step, stepId: state === 'STEP' ? recipe?.steps[step]?.id : null, screen: cur?.name ?? null, overlay: overlay?.name ?? null, small: !!small, pauses: pauses.list(), changing, firstRound: session.rounds === 0, progress: state === 'STEP' ? call(cur, 'progress') : undefined, assists: cur?.hint?.assists ?? 0 }; },
+    get state() { return { name: state, step, stepId: state === 'STEP' ? recipe?.steps[step]?.id : null, screen: cur?.name ?? null, overlay: overlay?.name ?? null, small: !!small, pauses: pauses.list(), changing, recipe: recipe?.id ?? null, variant: recipe?.variant ?? 0, firstRound: !played.has(recipe?.id), progress: state === 'STEP' ? call(cur, 'progress') : undefined, assists: cur?.hint?.assists ?? 0 }; },
     get dish() { return dish; },
     // 시험용(?test=1): 화면이나 단계로 바로 간다. 앞 단계의 결과는 채워 넣는다.
     goto(name, opt = {}) {
       if (overlay) closeGate();
+      if (opt.recipe || opt.variant !== undefined) { recipe = recipes.find((r) => r.id === opt.recipe) ?? recipe; pickVariant(opt.variant ?? 0); }
       const i = typeof name === 'number' ? name : recipe.steps.findIndex((s) => s.id === name || s.type === name);
       if (i >= 0) {
         session.cancel();
         step = i - 1;
         dish = opt.dish ?? sampleDish(recipe, i);
-        if (i === 0) { state = 'TITLE'; return enter('STEP'); }
+        if (i === 0) { state = 'TITLE'; return enter('STEP', { variant: recipe.variant ?? 0 }); }
         state = 'STEP';
         return enter('STEP');
       }
@@ -425,6 +438,8 @@ export function sampleDish(recipe, upTo) {
       }
       dish.layers.push({ step: s.id, kind: 'items', items });
     }
+    if (s.type === 'blend') dish.juice = mixColor(s.items.map((i) => i.color));
+    if (s.type === 'pour') dish.cups = Array.from({ length: s.cups }, (_, i) => ({ level: 1, color: dish.juice, garnish: s.garnish[i % s.garnish.length] }));
     if (s.outStage) dish.stage = s.outStage;
   }
   return dish;

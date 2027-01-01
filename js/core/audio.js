@@ -1,17 +1,20 @@
-// 소리. 효과음과 녹음 음성은 모두 Web Audio 한 곳으로만 낸다.
+// 소리. 효과음, 말(녹음 또는 옹알이), 배경음악을 모두 Web Audio 한 곳으로만 낸다.
 // 소리가 어떤 이유로 안 나도 게임은 멈추지 않는다: 여기 함수는 예외를 밖으로 던지지 않는다.
-import { LINES } from './lines.js';
+import { BABBLE_SR, babble } from './babble.js';
+import { LINES, WHO } from './lines.js';
+import { MUSIC_LEVEL, createMusic } from './music.js';
 import { SFX_NAMES, SR, renderSfx } from './sfx.js';
 
-const MAX_VOICES = 12;
+const MAX_VOICES = 12;       // 효과음만 센다. 배경음악은 따로
+const CAPTION_MS = 1800;     // 말이 끝난 뒤 자막이 남는 시간
+const LINE_IDS = Object.keys(LINES);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const quiet = (p) => { try { p?.catch?.(() => {}); } catch { /* 무시 */ } return p; };
 
-export function createAudio({ win = globalThis, base = './assets/audio/' } = {}) {
+export function createAudio({ win = globalThis, base = './assets/audio/', onLine = () => {} } = {}) {
   const AC = win.AudioContext || win.webkitAudioContext;
-  const speech = win.speechSynthesis;
-  let ctx = null, master = null, sfxBus = null, voiceBus = null;
-  let enabled = true, ignoreMute = false, hidden = false, held = false;
+  let ctx = null, master = null, sfxBus = null, voiceBus = null, musicBus = null;
+  let enabled = true, musicOn = true, ignoreMute = false, hidden = false, held = false;
   let unlocked = false, rebuild = false, stuckAt = 0, recovering = null;
   const buffers = new Map();          // 효과음 AudioBuffer (컨텍스트를 새로 만들어도 다시 씀)
   const voices = new Map();           // id → { data, buffer }
@@ -19,7 +22,12 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
   let live = [];                      // 울리는 중인 효과음
   const lastAt = new Map();
   const loops = new Set();
+  const talk = new Map();             // id → 옹알이 AudioBuffer
   let speaking = null;                // { id, end, promise }
+  const music = createMusic({
+    getCtx: () => ctx, getOut: () => musicBus,
+    allowed: () => enabled && musicOn && !hidden && !held && unlocked && ctx?.state === 'running',
+  });
 
   // ---------- 컨텍스트 ----------
   function sessionType() {
@@ -28,7 +36,7 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
   function build() {
     if (!AC) return false;
     const old = ctx;
-    if (old) { old.onstatechange = null; live = []; quiet(old.close?.()); }
+    if (old) { old.onstatechange = null; live = []; speaking?.end(false); music.update(true); quiet(old.close?.()); }
     ctx = null;
     try {
       sessionType();
@@ -38,9 +46,10 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       const limit = c.createDynamicsCompressor(); // 소리 하나는 그대로, 여러 개가 겹칠 때만 누른다
       limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 14;
       limit.attack.value = 0.003; limit.release.value = 0.18;
-      sfxBus = c.createGain(); voiceBus = c.createGain();
-      sfxBus.connect(limit); voiceBus.connect(limit); limit.connect(master); master.connect(c.destination);
-      c.onstatechange = () => { if (c === ctx && !hidden && unlocked && c.state !== 'running' && c.state !== 'closed') recover(); };
+      sfxBus = c.createGain(); voiceBus = c.createGain(); musicBus = c.createGain();
+      musicBus.gain.value = MUSIC_LEVEL;
+      sfxBus.connect(limit); voiceBus.connect(limit); musicBus.connect(limit); limit.connect(master); master.connect(c.destination);
+      c.onstatechange = () => { if (c === ctx) music.update(); if (c === ctx && !hidden && unlocked && c.state !== 'running' && c.state !== 'closed') recover(); };
       ctx = c;
       rebuild = false;
       for (const l of loops) l.start();
@@ -80,7 +89,7 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
     return recovering;
   }
   // 사용자 동작(touchend, click)마다 부른다. 실패해도 그냥 지나간다.
-  let checking = false, warmed = false, lastUnlock = 0;
+  let checking = false, lastUnlock = 0;
   const fresh = () => Date.now() - lastUnlock < 600; // 방금 잠금을 풀어 곧 소리가 날 때
   function unlock(e) {
     if (win.document?.hidden) return;
@@ -103,13 +112,7 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       }
     }
     unlocked = true;
-    // 기기 음성도 첫 동작 안에서 한 번 불러 두어야 이후에 말한다
-    if (!warmed && e?.type !== 'pointerup') {
-      warmed = true;
-      if (speech && !speaking && !Object.keys(voiceFiles).length) {
-        try { const u = new win.SpeechSynthesisUtterance(' '); u.volume = 0; speech.speak(u); } catch { /* 무시 */ }
-      }
-    }
+    music.update();
   }
   function prepare() {
     for (const id of voices.keys()) decode(id);
@@ -171,6 +174,12 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
   }
 
   // ---------- 음성 ----------
+  const notify = (line) => { try { onLine(line); } catch (e) { console.warn('자막 실패', e); } };
+  let capTimer = null;
+  function caption(id) { clearTimeout(capTimer); notify({ id, text: LINES[id], who: WHO[id] ?? 'bear' }); }
+  // ms 뒤에 자막을 내린다. 그 사이 다음 문장이 오면 그대로 이어진다.
+  function uncaption(ms = CAPTION_MS) { clearTimeout(capTimer); capTimer = null; if (ms) { capTimer = setTimeout(() => { capTimer = null; notify(null); }, ms); } else notify(null); }
+
   async function load() {
     try {
       const res = await win.fetch(base + 'voice.json');
@@ -181,7 +190,7 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       try {
         const res = await win.fetch(base + file);
         if (res.ok) voices.set(id, { data: await res.arrayBuffer(), buffer: null });
-      } catch { /* 이 문장만 기기 음성으로 */ }
+      } catch { /* 이 문장만 옹알이로 */ }
     }));
     if (ctx && unlocked) prepare();
   }
@@ -197,25 +206,35 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       } catch { done(null); }
     }));
   }
+  // 말하는 동안 효과음은 조금, 음악은 많이 줄인다
   function duck(on) {
-    try { sfxBus?.gain.setTargetAtTime(on ? 0.55 : 1, ctx.currentTime, 0.08); } catch { /* 무시 */ }
+    try {
+      const t = ctx.currentTime;
+      sfxBus.gain.setTargetAtTime(on ? 0.6 : 1, t, 0.08);
+      musicBus.gain.setTargetAtTime(on ? MUSIC_LEVEL * 0.45 : MUSIC_LEVEL, t, on ? 0.08 : 0.35);
+    } catch { /* 무시 */ }
   }
-  function koVoice() {
-    let list = [];
-    try { list = speech.getVoices() || []; } catch { /* 무시 */ }
-    if (!list.length) return undefined;      // 아직 목록을 모름: lang 만 지정
-    const ko = list.filter((v) => /^ko/i.test(v.lang));
-    if (!ko.length) return null;             // 한국어 음성이 없음: 조용히 통과
-    return ko.find((v) => /yuna|유나/i.test(v.name)) || ko.find((v) => v.localService) || ko[0];
+  const pcm = new Map(); // 소리가 열리기 전에 미리 계산한 옹알이
+  const talkPcm = (id) => { if (!pcm.has(id)) pcm.set(id, babble(LINES[id], WHO[id])); return pcm.get(id); };
+  function talkOf(id) {
+    if (!talk.has(id)) {
+      const x = talkPcm(id), b = ctx.createBuffer(1, x.length, BABBLE_SR);
+      b.getChannelData(0).set(x);
+      talk.set(id, b);
+      pcm.delete(id);
+    }
+    return talk.get(id);
   }
 
   // 문장 하나. 다 끝나거나, 끊기거나, 낼 수 없으면 resolve 된다(값: 실제로 냈는지).
+  // 소리를 낼 수 없어도 자막은 띄운다. 자막은 말보다 조금 더 남지만 promise 는 기다리지 않는다.
   function voice(id, { force = false } = {}) {
-    const text = LINES[id];
-    if (!text) { console.warn('없는 음성', id); return Promise.resolve(false); }
+    if (!LINES[id]) { console.warn('없는 음성', id); return Promise.resolve(false); }
     if (speaking?.id === id) return speaking.promise; // 같은 문장을 겹쳐 부르면 하나로
-    stopVoice();
-    if (!enabled || hidden || (held && !force) || !unlocked) return Promise.resolve(false);
+    speaking?.end(false);
+    if (hidden || (held && !force)) return Promise.resolve(false);
+    caption(id);
+    if (!enabled || !unlocked || !ctx) { uncaption(CAPTION_MS + LINES[id].length * 70); return Promise.resolve(false); }
 
     let finish;
     const me = { id };
@@ -226,60 +245,30 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       me.over = true;
       clearTimeout(timer);
       stopSound();
-      if (speaking === me) { speaking = null; duck(false); }
+      if (speaking === me) { speaking = null; duck(false); uncaption(); }
       finish(played);
     };
     speaking = me;
     const limit = (ms) => { clearTimeout(timer); timer = setTimeout(() => me.end(true), ms); };
-
-    const say = () => {
+    limit(1500); // 파일 풀기가 끝나지 않는 경우
+    (async () => {
+      const b = (voices.has(id) && await decode(id)) || (me.over ? null : talkOf(id));
+      while (!me.over && ctx?.state !== 'running' && fresh()) await wait(50);
       if (me.over) return;
-      if (!speech || !win.SpeechSynthesisUtterance) return me.end(false);
-      const v = koVoice();
-      if (v === null) return me.end(false);
-      try {
-        const u = new win.SpeechSynthesisUtterance(text);
-        u.lang = 'ko-KR'; u.rate = 0.9; u.pitch = 1.25; u.volume = 0.9;
-        if (v) u.voice = v;
-        me.u = u; // 참조를 놓치면 끝 알림이 오지 않는 브라우저가 있다
-        u.onend = () => me.end(true);
-        u.onerror = () => me.end(false);
-        stopSound = () => { u.onend = u.onerror = null; try { speech.cancel(); } catch { /* 무시 */ } };
-        // iOS 는 끝 알림을 빠뜨리는 일이 있다. 글자 수로 어림한 시간이 지나면 끝난 것으로 본다.
-        limit(1400 + text.length * 190);
-        speech.resume?.();
-        speech.speak(u);
-        duck(true);
-      } catch { me.end(false); }
-    };
-
-    if (voices.has(id) && ctx) {
-      limit(1500); // 풀기가 끝나지 않는 경우
-      decode(id).then(async (b) => {
-        while (!me.over && ctx?.state !== 'running' && fresh()) await wait(50);
-        if (me.over) return;
-        if (!b) return say();
-        if (ctx?.state !== 'running') return me.end(false);
-        try {
-          const s = ctx.createBufferSource();
-          s.buffer = b; s.connect(voiceBus);
-          s.onended = () => me.end(true);
-          stopSound = () => { s.onended = null; try { s.stop(); } catch { /* 무시 */ } };
-          limit(b.duration * 1000 + 500);
-          s.start();
-          duck(true);
-        } catch { me.end(false); }
-      });
-    } else if (cancelled && Date.now() - cancelled < 80) {
-      limit(1500); setTimeout(say, 80); // cancel 직후의 speak 는 버려지는 일이 있다
-    } else say();
+      if (ctx?.state !== 'running') return me.end(false);
+      const s = ctx.createBufferSource(), g = ctx.createGain(), c = ctx;
+      s.buffer = b; s.connect(g); g.connect(voiceBus);
+      s.onended = () => me.end(true);
+      stopSound = () => { s.onended = null; try { g.gain.setTargetAtTime(0, c.currentTime, 0.012); s.stop(c.currentTime + 0.06); } catch { /* 무시 */ } };
+      limit(b.duration * 1000 + 500); // 끝 알림이 빠지는 경우
+      s.start();
+      duck(true);
+    })().catch((e) => { console.warn('음성 실패', id, e); me.end(false); });
     return me.promise;
   }
-  let cancelled = 0;
   function stopVoice() {
-    if (!speaking) return;
-    if (speaking.u) cancelled = Date.now();
-    speaking.end(false);
+    speaking?.end(false);
+    if (capTimer) uncaption(0);
   }
 
   const api = {
@@ -294,27 +283,39 @@ export function createAudio({ win = globalThis, base = './assets/audio/' } = {})
       quiet(ctx.resume());
       nudge();
       const ok = await healthy(300);
-      if (ok) { prepare(); sfx('greet', { pitch: 1 }); } else stuck();
+      if (ok) { prepare(); music.update(); sfx('greet', { pitch: 1 }); } else stuck();
       return ok;
     },
     setEnabled(b) {
       enabled = !!b;
-      if (!enabled) stopVoice();
+      if (!enabled) speaking?.end(false); // 자막은 읽을 만큼 남는다
+      music.update();
       try { master?.gain.setTargetAtTime(enabled ? 0.8 : 0, ctx.currentTime, 0.03); } catch { /* 무시 */ }
     },
+    /** 배경음악: title cook bake party night, null 은 끔. 같은 이름이면 이어서 */
+    music: (name) => music.play(name),
+    setMusicEnabled(b) { musicOn = !!b; music.update(); },
     setIgnoreMute(b) { ignoreMute = !!b; sessionType(); },
-    // 놀이가 멈춘 동안: 반복 소리와 음성만 끈다(부모 메뉴의 효과음 시험은 가능)
-    setHeld(b) { held = !!b; if (held) stopVoice(); for (const l of loops) l.level(); },
+    // 놀이가 멈춘 동안: 반복 소리, 말, 자막, 음악을 끈다(부모 메뉴의 효과음 시험은 가능)
+    setHeld(b) { held = !!b; if (held) stopVoice(); for (const l of loops) l.level(); music.update(); },
     // 앱이 가려짐 / 돌아옴
     setHidden(b) {
-      if (b) { hidden = true; stopVoice(); quiet(ctx?.suspend?.()); } else { hidden = false; if (ctx) recover(); }
+      if (b) { hidden = true; stopVoice(); music.update(true); quiet(ctx?.suspend?.()); } else { hidden = false; if (ctx) recover(); music.update(); }
     },
-    // 놀이 시작 전에 효과음을 조금씩 계산해 둔다
-    async warm() { for (const n of SFX_NAMES) { try { renderSfx(n); } catch (e) { console.warn(e); } await wait(0); } },
+    // 소리를 조금씩 미리 계산해 둔다. 한 번에 하나씩, 사이사이 화면이 그려지게 쉰다.
+    async warm() {
+      const rest = () => wait(4);
+      const jobs = [...['greet', 'tada', 'tap', 'soft'].map((n) => () => renderSfx(n)), () => talkPcm('v01'), () => talkPcm('v14'),
+        ...SFX_NAMES.map((n) => () => renderSfx(n)),
+        ...LINE_IDS.filter((id) => !voiceFiles[id]).map((id) => () => { if (!talk.has(id)) talkPcm(id); })];
+      for (const job of jobs) { try { job(); } catch (e) { console.warn(e); } await rest(); }
+      try { await music.warm(rest); } catch (e) { console.warn(e); }
+    },
     state: () => ({
       supported: !!AC, unlocked, enabled, ignoreMute, needTap: rebuild,
       context: ctx?.state ?? 'none', time: ctx?.currentTime ?? 0,
-      voice: Object.keys(voiceFiles).length ? 'files' : speech ? 'speech' : 'none', speaking: speaking?.id ?? null,
+      voice: LINE_IDS.every((id) => voiceFiles[id]) ? 'files' : Object.keys(voiceFiles).length ? 'mixed' : 'babble', speaking: speaking?.id ?? null,
+      music: music.state(), musicEnabled: musicOn,
     }),
   };
   return api;

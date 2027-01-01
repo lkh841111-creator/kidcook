@@ -31,6 +31,22 @@ test('깨진 값, 막힌 저장소는 기본값', () => {
   const b = createSettings({ storage: no, path: '/' }); b.set('limit', 1); assert.equal(b.get('limit'), 1);
   assert.throws(() => b.set('limit', 2)); assert.throws(() => b.set('name', 'x'));
 });
+test('배경음악과 요리별 판 수: 기본값, 저장, 잘못된 값', () => {
+  const st = memory(), s = createSettings({ storage: st, path: '/' });
+  assert.equal(s.get('music'), true); assert.deepEqual(s.get('plays'), {});
+  s.patch({ music: false, plays: { pizza: 2 } });
+  const t = createSettings({ storage: st, path: '/' }); assert.equal(t.get('music'), false); assert.deepEqual(t.get('plays'), { pizza: 2 });
+  assert.deepEqual(createSettings({ storage: memory(), path: '/' }).get('plays'), {}, '기본값이 물들지 않는다');
+  for (const v of [null, [], 3, { pizza: -1 }, { pizza: 1.5 }, { pizza: '2' }]) {
+    assert.throws(() => s.set('plays', v));
+    assert.deepEqual(createSettings({ storage: memory({ 'kidcook:/': JSON.stringify({ plays: v, music: 'on' }) }), path: '/' }).get('plays'), {});
+  }
+  assert.throws(() => s.set('music', 1));
+});
+test('1차 판에서 저장한 값을 그대로 읽는다', () => {
+  const s = createSettings({ storage: memory({ 'kidcook:/': '{"sound":false,"limit":1,"guideSeen":true,"rounds":1,"lastDone":5}' }), path: '/' });
+  assert.deepEqual([s.get('sound'), s.get('limit'), s.get('guideSeen'), s.get('rounds'), s.get('music')], [false, 1, true, 1, true]);
+});
 test('바뀐 값만 알린다', () => {
   const s = createSettings({ storage: memory() }); const log = []; const off = s.subscribe((k, v) => log.push([k, v]));
   s.set('sound', true); s.set('sound', false); off(); s.set('sound', true);

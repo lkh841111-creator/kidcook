@@ -12,31 +12,80 @@ const load = (f) => import(pathToFileURL(join(ROOT, f)).href);
 const has = (f) => existsSync(join(ROOT, f)) && statSync(join(ROOT, f)).isFile();
 
 // 1. 요리 데이터와 그림·음성
-const { validateRecipe } = await load('js/core/recipe.js');
+const { mixColor, resolveRecipe, validateRecipe } = await load('js/core/recipe.js');
 const { LINES } = await load('js/core/lines.js');
 let art = null;
 try { art = await load('js/art/index.js'); } catch (e) { bad.push('그림 모듈을 읽지 못함: ' + e.message); }
-const draws = (what, fn) => { try { const s = fn(); if (typeof s !== 'string' || !s.includes('<') || /undefined|NaN/.test(s)) bad.push(`그림 이상: ${what}`); } catch (e) { bad.push(`그림 없음: ${what} (${e.message})`); } };
+const drawn = new Set(), first = new Map();
+// 그림 하나를 그려 본다. like 를 주면 같은 종류의 다른 재료와 똑같은 그림(없는 재료라 다른 것으로 대신한 경우)도 잡는다.
+const draws = (what, fn, like) => {
+  if (drawn.has(what)) return;
+  drawn.add(what);
+  try {
+    const x = fn();
+    if (typeof x !== 'string' || !x.includes('<') || /undefined|NaN/.test(x)) { bad.push(`그림 이상: ${what}`); return; }
+    if (!like) return;
+    const plain = like + x.replace(/ id="[^"]*"|url\(#[^)]*\)|class="[^"]*"/g, ''), other = first.get(plain);
+    if (other) bad.push(`그림이 같음: ${what} 와 ${other}`); else first.set(plain, what);
+  } catch (e) { bad.push(`그림 없음: ${what} (${e.message})`); }
+};
+const idOf = (i) => i.id ?? i;
+// 단계 종류마다 쓰는 그림. 새 단계를 만들면 여기에도 더한다.
+const PICTURES = {
+  pick(s) {
+    for (const i of s.items) { for (const left of [0, 1, 2]) draws(`plant ${i} ${left}`, () => art.plant(i, left), 'plant'); draws(`whole ${i}`, () => art.whole(i), 'whole'); }
+    draws(`basket ${s.items}`, () => art.basket(s.items)); draws(`garden ${s.place}`, () => art.garden(400, 700, { place: s.place }));
+  },
+  wash(s) { for (const i of s.items) draws(`whole ${i}`, () => art.whole(i), 'whole'); for (const n of [1, 2, 3]) draws(`dirt ${n}`, () => art.dirt(n)); for (const t of [0, 1]) draws(`sink ${t}`, () => art.sink(t)); draws('duck', () => art.duck()); draws('bubble', () => art.bubble(20)); },
+  tapPrep(s) {
+    for (const { id } of s.items) { for (let k = 0; k <= 3; k++) draws(`prep ${id} ${k}`, () => art.prep(id, k), 'prep'); draws(`silhouette ${id}`, () => art.silhouette(id, true), 'silhouette'); }
+    draws(`bowl ${s.items.map(idOf)}`, () => art.bowl(200, 200, [1, 1, 1], { items: s.items.map(idOf) }));
+  },
+  knead() { for (let n = 0; n <= 5; n++) draws(`doughBall ${n}`, () => art.doughBall(n), 'doughBall'); },
+  mix(s) { for (const i of s.items) draws(`whole ${i}`, () => art.whole(i), 'whole'); for (const t of [0, 0.5, 1]) draws(`mixBowl ${s.color} ${t}`, () => art.mixBowl({ t, color: s.color, items: s.items })); draws('whisk', () => art.whisk()); },
+  blend(s) {
+    for (const { id } of s.items) draws(`whole ${id}`, () => art.whole(id), 'whole');
+    for (const level of [0, 1]) draws(`blender ${s.items.map(idOf)} ${level}`, () => art.blender({ level, color: mixColor(s.items.map((i) => i.color)), items: s.items.map(idOf), on: !!level }));
+  },
+  pour(s) { draws('jug', () => art.jug({ level: 1, color: '#F0566B' })); for (const g of s.garnish) draws(`cup ${g}`, () => art.cup({ level: 1, color: '#F0566B', garnish: g, straw: true }), 'cup'); },
+  spread(s) { if (s.edge) draws(`creamFull ${s.color}`, () => art.creamFull({ color: s.color, shine: s.shine })); else draws(`sauceFull ${s.color}`, () => art.sauceFull({ color: s.color })); draws('spoon', () => art.spoon()); },
+  place(s) { for (const i of s.items) for (const baked of [false, true]) draws(`topping ${i}${baked ? ' 구움' : ''}`, () => art.topping(i, { baked }), `topping ${baked}`); },
+  cook() { for (const lit of [false, true]) draws(`oven ${lit}`, () => art.oven({ lit })); },
+  candle(s, r) {
+    const cream = r.steps.find((x) => x.type === 'spread')?.color, items = r.steps.find((x) => x.type === 'place')?.items ?? [];
+    for (const on of [false, true]) draws(`cakeSide ${cream} ${items} ${s.count} ${on}`, () => art.cakeSide({ color: cream, items, candles: s.count, lit: Array(s.count).fill(on) }));
+    draws('smoke', () => art.smoke());
+  },
+  serve(s) { for (const g of s.guests) for (const ex of ['base', 'happy', 'eat', 'sleep', 'yawn']) draws(`손님 ${g} ${ex}`, () => art.bust(g, ex, {}), `bust ${ex}`); },
+};
+let combos = 0;
 const recipes = files.filter((f) => /^data\/.*\.json$/.test(f));
 if (!recipes.length) bad.push('data/ 에 요리가 없음');
 for (const f of recipes) {
   let r; try { r = JSON.parse(text(f)); } catch (e) { bad.push(`${f}: ${e.message}`); continue; }
   for (const m of validateRecipe(r)) bad.push(`${f}: ${m}`);
   if (f !== `data/${r.id}.json`) bad.push(`${f}: id 와 파일 이름이 다름`);
-  if (!art) continue;
-  for (const s of r.steps ?? []) {
-    if (s.type === 'tapPrep') for (const i of s.items) { for (let k = 0; k <= 3; k++) draws(`prep ${i.id} ${k}`, () => art.prep(i.id, k)); draws(`silhouette ${i.id}`, () => art.silhouette(i.id, true)); }
-    if (s.type === 'place') for (const i of s.items) for (const baked of [false, true]) draws(`topping ${i}`, () => art.topping(i, { baked }));
-    if (s.type === 'serve') for (const g of s.guests) for (const ex of ['base', 'happy', 'eat', 'sleep']) draws(`bust ${g} ${ex}`, () => art.bust(g, ex, {}));
+  for (const [n, v] of (r.variants ?? [{}]).entries()) {
+    combos++;
+    for (const k of Object.keys(v)) if (!r.steps?.some((s) => s.id === k)) bad.push(`${f}: variants ${n} 에 없는 단계 ${k}`);
+    let x; try { x = resolveRecipe(r, n); } catch (e) { bad.push(`${f}: variants ${n} ${e.message}`); continue; }
+    for (const m of validateRecipe(x)) bad.push(`${f}: variants ${n}: ${m}`);
+    if (!art) continue;
+    for (const s of x.steps) {
+      if (!PICTURES[s.type]) { bad.push(`tools/check.mjs: 단계 ${s.type} 의 그림 검사가 없음`); continue; }
+      try { PICTURES[s.type](s, x); } catch (e) { bad.push(`${f}: variants ${n} ${s.id} ${e.message}`); }
+    }
   }
+  if (art) draws(`dishThumb ${r.id}`, () => art.dishThumb(r.id), 'dishThumb');
 }
+note.push(`요리 ${recipes.length}종, 재료 조합 ${combos}개, 그림 ${drawn.size}개 검사`);
 const voice = JSON.parse(text('assets/audio/voice.json')).files ?? {};
 for (const [id, f] of Object.entries(voice)) {
   if (!(id in LINES)) bad.push(`voice.json: 없는 문장 ${id}`);
   if (!has('assets/audio/' + f)) bad.push(`voice.json: 파일 없음 ${f}`);
 }
 const noVoice = Object.keys(LINES).filter((id) => !(id in voice));
-if (noVoice.length) note.push(`녹음 전 음성 ${noVoice.length}개(기기 음성으로 대신): ${noVoice.join(' ')}`);
+if (noVoice.length) note.push(`녹음 없는 문장 ${noVoice.length}/${Object.keys(LINES).length}개는 옹알이와 자막으로 나옴`);
 
 // 2. 참조하는 파일
 const ref = (from, to, base = posix.dirname(from)) => {

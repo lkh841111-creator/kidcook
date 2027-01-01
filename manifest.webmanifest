@@ -1,7 +1,7 @@
 {
   "name": "꼬마 요리사 곰",
   "short_name": "꼬마 요리사",
-  "description": "톡톡 눌러 피자를 만드는 놀이",
+  "description": "톡톡 눌러 피자, 주스, 케이크를 만드는 놀이",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
